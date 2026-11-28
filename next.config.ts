@@ -4,8 +4,8 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  // The interview page needs the microphone; nothing needs the camera or location.
-  { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(self)" },
+  // The interview page needs the microphone, and the camera for an optional self-view; nothing needs location.
+  { key: "Permissions-Policy", value: "camera=(self), geolocation=(), microphone=(self)" },
 ];
 
 const nextConfig: NextConfig = {

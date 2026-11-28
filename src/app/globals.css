@@ -3,54 +3,56 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg: #f7f7f4;
+  --bg: #f3f5f8;
   --surface: #ffffff;
-  --surface-2: #f2f1ed;
-  --surface-3: #e9e8e3;
-  --border: #e4e3de;
-  --border-strong: #d4d3cc;
-  --text: #17161c;
-  --muted: #5d5c66;
-  --faint: #8d8c96;
-  --accent: #4338ca;
-  --accent-hover: #3730a3;
-  --accent-soft: #eef0ff;
-  --accent-text: #3730a3;
-  --good: #15803d;
-  --good-soft: #e9f7ee;
-  --warn: #b45309;
-  --warn-soft: #fdf3e3;
-  --bad: #b91c1c;
-  --bad-soft: #fdecec;
-  --ring: rgb(67 56 202 / 0.35);
-  --shadow: 0 1px 2px rgb(23 22 28 / 0.04), 0 2px 8px rgb(23 22 28 / 0.04);
-  --shadow-lg: 0 2px 6px rgb(23 22 28 / 0.05), 0 18px 48px -12px rgb(23 22 28 / 0.18);
+  --surface-2: #f5f7fa;
+  --surface-3: #e9edf3;
+  --border: #dfe4eb;
+  --border-strong: #c9d1dc;
+  --text: #15202f;
+  --muted: #536074;
+  --faint: #8592a5;
+  --accent: #0a58ca;
+  --accent-hover: #0848a8;
+  --accent-soft: #e9f1fd;
+  --accent-text: #0848a8;
+  --good: #137a3a;
+  --good-soft: #e6f5ec;
+  --warn: #a75a00;
+  --warn-soft: #fdf2e1;
+  --bad: #b3261e;
+  --bad-soft: #fcebea;
+  --ring: rgb(10 88 202 / 0.3);
+  --shadow: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow-lg: 0 4px 10px rgb(16 24 40 / 0.06), 0 18px 40px -14px rgb(16 24 40 / 0.2);
+  --brand-ink: #0b1f3a;
   color-scheme: light;
 }
 
 .dark {
-  --bg: #0b0b0e;
-  --surface: #131317;
-  --surface-2: #1a1a20;
-  --surface-3: #23232b;
-  --border: #25252d;
-  --border-strong: #34343e;
-  --text: #ececf1;
-  --muted: #a3a3ae;
-  --faint: #73737e;
-  --accent: #8487ff;
-  --accent-hover: #9ea1ff;
-  --accent-soft: #1c1d3a;
-  --accent-text: #b4b6ff;
+  --bg: #0c1118;
+  --surface: #131a24;
+  --surface-2: #19212d;
+  --surface-3: #222c3a;
+  --border: #263142;
+  --border-strong: #344155;
+  --text: #e8edf4;
+  --muted: #a1adbf;
+  --faint: #6f7c90;
+  --accent: #5b9cff;
+  --accent-hover: #7cb0ff;
+  --accent-soft: #14243d;
+  --accent-text: #a8c9ff;
   --good: #4ade80;
   --good-soft: #10261a;
   --warn: #fbbf24;
   --warn-soft: #2a1f0b;
   --bad: #f87171;
   --bad-soft: #2c1212;
-  --ring: rgb(132 135 255 / 0.4);
+  --ring: rgb(91 156 255 / 0.4);
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-lg: 0 2px 6px rgb(0 0 0 / 0.3), 0 18px 48px -12px rgb(0 0 0 / 0.6);
+  --brand-ink: #08111f;
   color-scheme: dark;
 }
 
@@ -79,6 +81,12 @@
   --font-display: var(--font-display), Georgia, serif;
   --shadow-card: var(--shadow);
   --shadow-pop: var(--shadow-lg);
+  --color-brand-ink: var(--brand-ink);
+  /* Tighter, more corporate corners everywhere. */
+  --radius-lg: 0.4375rem;
+  --radius-xl: 0.5625rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 1rem;
 }
 
 html {
@@ -89,7 +97,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  font-feature-settings: "ss01", "cv11";
+  font-feature-settings: "cv11";
 }
 
 ::selection {
@@ -143,5 +151,15 @@ body {
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+@keyframes eq {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
   }
 }

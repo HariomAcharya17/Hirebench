@@ -4,8 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { assertUser, AuthError } from "@/lib/server/auth";
 import { AIError } from "@/lib/server/ai";
-import { MAX_ANSWER_CHARS } from "@/lib/server/interview";
-import { answerTurn, recordInterviewIntegrity, startInterview, viewOf, type InterviewView } from "@/lib/server/interviewFlow";
+import { recordInterviewIntegrity, startInterview, viewOf, type InterviewView } from "@/lib/server/interviewFlow";
 import { rateLimit, RateLimitError } from "@/lib/server/ratelimit";
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -24,26 +23,6 @@ export async function beginInterview(applicationId: string): Promise<Result<Inte
     const iv = await startInterview(z.string().uuid().parse(applicationId), user);
     revalidatePath(`/applications/${applicationId}`);
     return { ok: true, data: await viewOf(iv) };
-  } catch (e) {
-    return fail(e);
-  }
-}
-
-const AnswerInput = z.object({
-  interviewId: z.string().uuid(),
-  turnId: z.string().uuid(),
-  answer: z.string().trim().min(1, "Type or record an answer first.").max(MAX_ANSWER_CHARS, `Answers can be up to ${MAX_ANSWER_CHARS} characters.`),
-  source: z.enum(["text", "voice"]),
-});
-
-export async function sendAnswer(input: z.input<typeof AnswerInput>): Promise<Result<InterviewView>> {
-  try {
-    const user = await assertUser();
-    const parsed = AnswerInput.safeParse(input);
-    if (!parsed.success) return { ok: false, error: parsed.error.issues[0]!.message };
-    await rateLimit(`iv-answer:${user.id}`, 60, 3600);
-    const view = await answerTurn(user, parsed.data.interviewId, parsed.data.turnId, parsed.data.answer, parsed.data.source);
-    return { ok: true, data: view };
   } catch (e) {
     return fail(e);
   }

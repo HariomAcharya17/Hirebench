@@ -9,6 +9,9 @@ const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const TIERS = {
   smart: [process.env.GROQ_SMART_MODEL, "openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3-32b"],
   fast: [process.env.GROQ_FAST_MODEL, "openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3-32b"],
+  // Live conversation: lowest time to first token matters most, so models without
+  // a reasoning phase come first.
+  chat: [process.env.GROQ_CHAT_MODEL, "llama-3.3-70b-versatile", "openai/gpt-oss-120b", "openai/gpt-oss-20b", "llama-3.1-8b-instant"],
 };
 
 export class AIError extends Error {
@@ -149,6 +152,101 @@ export async function aiJSON<T extends z.ZodType>(opts: AIJsonOptions<T>): Promi
 
   if (sawRateLimit)
     throw new AIError("The free AI quota is busy right now. Wait a minute and try again.", 429);
+  throw new AIError(`AI request failed: ${lastError}`);
+}
+
+export interface ChatMessage {
+  role: "system" | "user" | "assistant";
+  content: string;
+}
+
+/**
+ * Streams a chat completion as text chunks. Falls through to the next model only
+ * before the first chunk arrives, so a candidate never hears two half-answers.
+ */
+export async function* aiStream(opts: { tier: keyof typeof TIERS; messages: ChatMessage[]; maxTokens?: number; temperature?: number; signal?: AbortSignal }): AsyncGenerator<string> {
+  const key = process.env.GROQ_API_KEY;
+  if (!key) throw new AIError("AI features aren't switched on for this site yet.", 503);
+  const models = TIERS[opts.tier].filter((m): m is string => Boolean(m));
+  let lastError = "No model available";
+  let sawRateLimit = false;
+
+  for (const model of models) {
+    const body: Record<string, unknown> = {
+      model,
+      stream: true,
+      temperature: opts.temperature ?? 0.7,
+      max_completion_tokens: (opts.maxTokens ?? 400) + (/gpt-oss|qwen3/.test(model) ? 600 : 0),
+      messages: opts.messages,
+    };
+    if (model.includes("gpt-oss")) {
+      body.reasoning_effort = "low";
+      body.include_reasoning = false;
+    } else if (model.includes("qwen3")) body.reasoning_format = "hidden";
+
+    let res: Response;
+    try {
+      res = await fetch(GROQ_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify(body),
+        signal: opts.signal ? AbortSignal.any([opts.signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
+      });
+    } catch (e) {
+      if (opts.signal?.aborted) return;
+      lastError = e instanceof Error ? e.message : String(e);
+      continue;
+    }
+    if (res.status === 401) {
+      console.error("Groq rejected GROQ_API_KEY (401). Check the key.");
+      throw new AIError("AI features are unavailable right now because of a setup problem on this site.", 503);
+    }
+    if (res.status === 429) {
+      sawRateLimit = true;
+      lastError = "Rate limited";
+      continue;
+    }
+    if (!res.ok || !res.body) {
+      lastError = `${res.status} ${(await res.text().catch(() => "")).slice(0, 300)}`;
+      continue;
+    }
+
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buf = "";
+    let any = false;
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += value;
+        let nl: number;
+        while ((nl = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, nl).trim();
+          buf = buf.slice(nl + 1);
+          if (!line.startsWith("data:")) continue;
+          const data = line.slice(5).trim();
+          if (data === "[DONE]") return;
+          try {
+            const chunk = (JSON.parse(data) as { choices?: { delta?: { content?: string } }[] }).choices?.[0]?.delta?.content;
+            if (chunk) {
+              any = true;
+              yield chunk;
+            }
+          } catch {
+            /* keep-alive or partial line */
+          }
+        }
+      }
+      if (any) return;
+      lastError = "Empty response";
+    } catch (e) {
+      if (any || opts.signal?.aborted) return;
+      lastError = e instanceof Error ? e.message : String(e);
+    } finally {
+      reader.releaseLock();
+    }
+  }
+  if (sawRateLimit) throw new AIError("The free AI quota is busy right now. Wait a minute and try again.", 429);
   throw new AIError(`AI request failed: ${lastError}`);
 }
 

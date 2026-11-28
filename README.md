@@ -8,7 +8,7 @@ Evidence-based hiring. Candidates apply with a resume, take a structured AI inte
 - Job board with search and filters.
 - Apply with a PDF, Word or text resume. One application per role.
 - Instant resume feedback: matched skills, strengths quoted from the resume, and gaps.
-- AI interview with Ava: questions about your own projects and the role's skills, short follow-ups, answers by voice (Groq Whisper) or typing, questions read aloud.
+- Live AI interview with Ava, on a video-call style screen with an animated face: she has read your resume, asks about your projects, internships, skills and certifications and the role, corrects wrong answers respectfully and explains them instead of skipping ahead, and answers your own questions. Replies stream and are spoken sentence by sentence; your speech is captioned live and sent when you pause. Typing works too.
 - Coding round in JavaScript or Python, run against sample and hidden tests in a sandbox. Drafts save automatically.
 - Clear progress bar, timeline and email updates.
 
@@ -36,6 +36,8 @@ Evidence-based hiring. Candidates apply with a resume, take a structured AI inte
 | Weak auth | scrypt password hashing, hashed session tokens in httpOnly cookies, login rate limits per account and per network. |
 | Email HTML injection | All email content is escaped. |
 
+A full write-up of the project is in `docs/CASE_STUDY.txt`.
+
 ## Tech stack
 
 - Next.js 16 (App Router, Server Actions), React 19, TypeScript, Tailwind CSS 4
@@ -59,6 +61,7 @@ Open http://localhost:3000. Sign in with the admin account at `/login` to reach 
 
 Optional settings in `.env.local`:
 - `GROQ_API_KEY`: turns on AI screening, AI interviews and voice answers (free key from console.groq.com). Without it, screening uses skill matching only and interviews use a fixed question bank that recruiters score by hand.
+- `GROQ_CHAT_MODEL` (optional): model for Ava's live replies. Leave empty for the default fast model.
 - `SMTP_*`: sends emails. Without it, emails are saved to the Outbox page.
 
 ## Using Supabase
@@ -66,7 +69,7 @@ Optional settings in `.env.local`:
 1. Create a Supabase project.
 2. Copy the connection string from Project Settings > Database > Connection string (transaction pooler, port 6543).
 3. Set `DATABASE_URL` to that string in `.env.local`, or in your host's environment settings.
-4. Run `npm run db:setup` to create the tables.
+4. Run `npm run db:setup` to create the tables, or paste `docs/supabase-schema.sql.txt` into the Supabase SQL Editor and run it (it also turns on Row Level Security so Supabase's public API can't reach the data).
 
 The same migrations in `./drizzle` are used for PGlite and Supabase.
 

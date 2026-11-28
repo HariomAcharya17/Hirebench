@@ -1,0 +1,256 @@
+-- ============================================================================
+-- Hirebench: full database schema for Supabase (Postgres)
+-- ============================================================================
+--
+-- HOW TO USE
+-- 1. Supabase dashboard > SQL Editor > New query.
+-- 2. Paste this whole file and click "Run". It is safe to run more than once.
+-- 3. Supabase > Project Settings > Database > Connection string > "Transaction
+--    pooler" (port 6543). Put it in .env.local as DATABASE_URL=...
+-- 4. Optional: run `npm run db:setup` to create the first admin account (from
+--    ADMIN_EMAIL / ADMIN_PASSWORD) and the sample jobs. It sees that this schema
+--    is already in place (see the last section) and will not recreate tables.
+--
+-- SECURITY
+-- The app talks to Postgres directly through DATABASE_URL, on the server only.
+-- Row Level Security is switched ON for every table with NO policies, so
+-- Supabase's public REST/GraphQL API (anon and authenticated keys) can read or
+-- write nothing. Never put the service_role key or DATABASE_URL in client code.
+--
+-- Same schema as drizzle/0000_init.sql (generated from src/db/schema.ts).
+-- interview_turns.kind is one of: question, follow_up, clarify, aside.
+-- ============================================================================
+
+
+-- ── Tables ──────────────────────────────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS "applications" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"job_id" uuid NOT NULL,
+	"user_id" uuid NOT NULL,
+	"stage" text DEFAULT 'screening' NOT NULL,
+	"resume_file_name" text,
+	"resume_text" text NOT NULL,
+	"resume_profile" jsonb,
+	"screening" jsonb,
+	"screen_score" double precision,
+	"interview_score" double precision,
+	"coding_score" double precision,
+	"overall_score" double precision,
+	"flags" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"hr_schedule" jsonb,
+	"decision_note" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "coding_rounds" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"application_id" uuid NOT NULL,
+	"problems" jsonb NOT NULL,
+	"status" text DEFAULT 'active' NOT NULL,
+	"started_at" timestamp with time zone NOT NULL,
+	"deadline_at" timestamp with time zone NOT NULL,
+	"completed_at" timestamp with time zone,
+	"score" double precision,
+	"drafts" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"integrity" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	CONSTRAINT "coding_rounds_application_id_unique" UNIQUE("application_id")
+);
+
+CREATE TABLE IF NOT EXISTS "events" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"application_id" uuid NOT NULL,
+	"type" text NOT NULL,
+	"message" text NOT NULL,
+	"visibility" text DEFAULT 'candidate' NOT NULL,
+	"actor_id" uuid,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "interview_turns" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"interview_id" uuid NOT NULL,
+	"seq" integer NOT NULL,
+	"plan_index" integer NOT NULL,
+	"kind" text NOT NULL,
+	"question" text NOT NULL,
+	"answer" text,
+	"source" text,
+	"evaluation" jsonb,
+	"asked_at" timestamp with time zone NOT NULL,
+	"answered_at" timestamp with time zone
+);
+
+CREATE TABLE IF NOT EXISTS "interviews" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"application_id" uuid NOT NULL,
+	"status" text DEFAULT 'active' NOT NULL,
+	"mode" text NOT NULL,
+	"plan" jsonb NOT NULL,
+	"cursor" integer DEFAULT 0 NOT NULL,
+	"follow_ups_used" integer DEFAULT 0 NOT NULL,
+	"started_at" timestamp with time zone NOT NULL,
+	"deadline_at" timestamp with time zone NOT NULL,
+	"completed_at" timestamp with time zone,
+	"score" double precision,
+	"report" jsonb,
+	"integrity" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	CONSTRAINT "interviews_application_id_unique" UNIQUE("application_id")
+);
+
+CREATE TABLE IF NOT EXISTS "jobs" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"slug" text NOT NULL,
+	"title" text NOT NULL,
+	"company" text NOT NULL,
+	"location" text NOT NULL,
+	"work_mode" text DEFAULT 'remote' NOT NULL,
+	"level" text DEFAULT 'entry' NOT NULL,
+	"employment_type" text DEFAULT 'Full-time' NOT NULL,
+	"salary_min" integer,
+	"salary_max" integer,
+	"currency" text DEFAULT 'INR' NOT NULL,
+	"summary" text NOT NULL,
+	"description" text NOT NULL,
+	"skills" jsonb NOT NULL,
+	"nice_to_have" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"screen_threshold" integer DEFAULT 60 NOT NULL,
+	"interview_threshold" double precision DEFAULT 6 NOT NULL,
+	"interview_questions" integer DEFAULT 6 NOT NULL,
+	"interview_minutes" integer DEFAULT 30 NOT NULL,
+	"coding_problems" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"coding_minutes" integer DEFAULT 45 NOT NULL,
+	"status" text DEFAULT 'draft' NOT NULL,
+	"created_by" uuid,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "jobs_slug_unique" UNIQUE("slug")
+);
+
+CREATE TABLE IF NOT EXISTS "outbox" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"to" text NOT NULL,
+	"subject" text NOT NULL,
+	"html" text NOT NULL,
+	"text" text NOT NULL,
+	"status" text NOT NULL,
+	"error" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "rate_limits" (
+	"key" text PRIMARY KEY NOT NULL,
+	"window_start" bigint NOT NULL,
+	"count" integer NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "sessions" (
+	"id" text PRIMARY KEY NOT NULL,
+	"user_id" uuid NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "submissions" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"round_id" uuid NOT NULL,
+	"problem_id" text NOT NULL,
+	"language" text NOT NULL,
+	"code" text NOT NULL,
+	"kind" text NOT NULL,
+	"passed" integer NOT NULL,
+	"total" integer NOT NULL,
+	"result" jsonb NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "users" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"email" text NOT NULL,
+	"name" text NOT NULL,
+	"password_hash" text NOT NULL,
+	"role" text DEFAULT 'candidate' NOT NULL,
+	"headline" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "users_email_unique" UNIQUE("email")
+);
+
+DO $$ BEGIN
+  ALTER TABLE "applications" ADD CONSTRAINT "applications_job_id_jobs_id_fk" FOREIGN KEY ("job_id") REFERENCES "public"."jobs"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "applications" ADD CONSTRAINT "applications_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "coding_rounds" ADD CONSTRAINT "coding_rounds_application_id_applications_id_fk" FOREIGN KEY ("application_id") REFERENCES "public"."applications"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "events" ADD CONSTRAINT "events_application_id_applications_id_fk" FOREIGN KEY ("application_id") REFERENCES "public"."applications"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "events" ADD CONSTRAINT "events_actor_id_users_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "interview_turns" ADD CONSTRAINT "interview_turns_interview_id_interviews_id_fk" FOREIGN KEY ("interview_id") REFERENCES "public"."interviews"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "interviews" ADD CONSTRAINT "interviews_application_id_applications_id_fk" FOREIGN KEY ("application_id") REFERENCES "public"."applications"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "jobs" ADD CONSTRAINT "jobs_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "sessions" ADD CONSTRAINT "sessions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "submissions" ADD CONSTRAINT "submissions_round_id_coding_rounds_id_fk" FOREIGN KEY ("round_id") REFERENCES "public"."coding_rounds"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS "applications_job_user_uq" ON "applications" USING btree ("job_id","user_id");
+
+CREATE INDEX IF NOT EXISTS "applications_stage_idx" ON "applications" USING btree ("stage");
+
+CREATE INDEX IF NOT EXISTS "events_app_idx" ON "events" USING btree ("application_id");
+
+CREATE UNIQUE INDEX IF NOT EXISTS "turns_seq_uq" ON "interview_turns" USING btree ("interview_id","seq");
+
+CREATE INDEX IF NOT EXISTS "jobs_status_idx" ON "jobs" USING btree ("status");
+
+CREATE INDEX IF NOT EXISTS "sessions_user_idx" ON "sessions" USING btree ("user_id");
+
+CREATE INDEX IF NOT EXISTS "submissions_round_idx" ON "submissions" USING btree ("round_id","problem_id");
+
+-- ── Lock down Supabase's public API ─────────────────────────────────────────
+
+ALTER TABLE "applications" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "coding_rounds" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "events" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "interview_turns" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "interviews" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "jobs" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "outbox" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "rate_limits" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "sessions" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "submissions" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "users" ENABLE ROW LEVEL SECURITY;
+
+-- ── Mark the migration as applied so `npm run db:setup` won't re-run it ──────
+
+CREATE SCHEMA IF NOT EXISTS drizzle;
+CREATE TABLE IF NOT EXISTS drizzle."__drizzle_migrations" (
+  id SERIAL PRIMARY KEY,
+  hash text NOT NULL,
+  created_at bigint
+);
+INSERT INTO drizzle."__drizzle_migrations" (hash, created_at)
+SELECT '7e029f5b5dd2ff1715692623ae21b0a564594fa9a8c62d5be4ea511d799e436a', 1795854426236
+WHERE NOT EXISTS (SELECT 1 FROM drizzle."__drizzle_migrations" WHERE created_at = 1795854426236);

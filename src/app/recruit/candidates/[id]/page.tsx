@@ -210,11 +210,11 @@ export default async function CandidatePage({ params, searchParams }: PageProps<
                   const item = iv.plan[t.planIndex];
                   const e = t.evaluation;
                   return (
-                    <Card key={t.id} className={t.kind === "follow_up" ? "ml-6 p-4" : "p-4"}>
+                    <Card key={t.id} className={t.kind !== "question" ? "ml-6 p-4" : "p-4"}>
                       <div className="flex items-start gap-3">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted">
-                            <span className="font-mono">Q{t.planIndex + 1}{t.kind === "follow_up" ? " follow-up" : ""}</span>
+                            <span className="font-mono">Q{t.planIndex + 1}{t.kind === "follow_up" ? " follow-up" : t.kind === "clarify" ? " explained / corrected" : t.kind === "aside" ? " candidate's question" : ""}</span>
                             {item && <Badge>{item.kind}</Badge>}
                             {item && <span className="truncate">{item.topic}</span>}
                             {t.source === "voice" && <Badge tone="accent"><Mic className="size-3" />voice</Badge>}

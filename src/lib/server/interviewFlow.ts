@@ -1,16 +1,18 @@
 import "server-only";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
-import type { Interview, Job } from "@/db/schema";
+import type { Interview, InterviewTurn, Job } from "@/db/schema";
 import { isUuid } from "@/lib/text";
 import type { IntegrityLog } from "@/lib/types";
-import { buildReport, evaluateAnswer, MAX_FOLLOW_UPS, planInterview } from "./interview";
+import { aiConfigured, AIError } from "./ai";
+import { converse, HARD_EXTRAS_PER_TOPIC, type ConversationAction } from "./conversation";
+import { buildReport, NEUTRAL, planInterview, scoreExchange } from "./interview";
 import { logEvent, moveTo, updateApplication } from "./pipeline";
 
 export interface TurnView {
   turnId: string;
   question: string;
-  kind: "question" | "follow_up";
+  kind: InterviewTurn["kind"];
   index: number; // planned question number, 0-based
   total: number;
 }
@@ -73,7 +75,9 @@ export async function startInterview(applicationId: string, user: { id: string; 
     if (row) return row;
     throw e;
   }
-  await db.insert(schema.interviewTurns).values({ interviewId: iv.id, seq: 0, planIndex: 0, kind: "question", question: plan[0]!.question, askedAt: new Date() });
+  const first = user.name.split(/\s+/)[0] || "there";
+  const greeting = `Hi ${first}, I'm Ava, and I'll be your interviewer today for the ${job.title} role at ${job.company}. Thanks for making the time. This is a relaxed conversation about your experience and the skills the role needs. If you're unsure about something, just say so and we'll work through it together. And feel free to ask me anything along the way. So, let's begin. ${plan[0]!.question}`;
+  await db.insert(schema.interviewTurns).values({ interviewId: iv.id, seq: 0, planIndex: 0, kind: "question", question: greeting, askedAt: new Date() });
   await logEvent(app.id, "interview_started", "You started the AI interview.");
   await logEvent(app.id, "interview_mode", mode === "ai" ? "Interview planned by AI from the resume and role." : "AI unavailable: interview uses the standard question bank and needs manual scoring.", "internal");
   return iv;
@@ -87,12 +91,37 @@ async function loadOwnedInterview(userId: string, interviewId: string) {
   return owned ? { iv, ...owned } : null;
 }
 
-export async function answerTurn(
+/** Exchanges on one planned question, for scoring the topic as a whole. */
+function exchangeFor(turns: InterviewTurn[], planIndex: number) {
+  return turns.filter((t) => t.planIndex === planIndex && t.answer !== null).map((t) => ({ ai: t.question, candidate: t.answer! }));
+}
+
+/** Scores a finished topic and stores the result on its main question turn. */
+async function scoreTopic(iv: Interview, job: Job, planIndex: number) {
+  const turns = await db.query.interviewTurns.findMany({ where: eq(schema.interviewTurns.interviewId, iv.id), orderBy: asc(schema.interviewTurns.seq) });
+  const main = turns.find((t) => t.planIndex === planIndex && t.kind === "question");
+  const item = iv.plan[planIndex];
+  if (!main?.answer || !item) return;
+  const evaluation = await scoreExchange(job, item, exchangeFor(turns, planIndex), iv.mode);
+  if (main.evaluation?.injection) evaluation.injection = true;
+  await db.update(schema.interviewTurns).set({ evaluation }).where(eq(schema.interviewTurns.id, main.id));
+}
+
+const INJECTION_NOTE = "This reply tried to instruct the interviewer.";
+const TRANSITIONS = ["Okay, let's move on.", "Alright, let's keep going.", "Got it. Let's look at something else."];
+const pickOne = (arr: string[]) => arr[Math.floor(Math.random() * arr.length)]!;
+
+/**
+ * Answers the open turn and streams Ava's spoken reply through `onText`.
+ * `defer` receives background work (topic scoring) that must not delay the voice.
+ */
+export async function respondTurn(
   user: { id: string; name: string; email: string },
   interviewId: string,
   turnId: string,
   answer: string,
   source: "text" | "voice",
+  io: { onText: (t: string) => void; defer: (p: Promise<unknown>) => void; signal?: AbortSignal },
 ): Promise<InterviewView> {
   const ctx = await loadOwnedInterview(user.id, interviewId);
   if (!ctx) throw new Error("Interview not found.");
@@ -114,32 +143,83 @@ export async function answerTurn(
   const turn = claimed[0];
   if (!turn) return viewOf(iv);
 
-  const item = iv.plan[turn.planIndex]!;
-  const result = await evaluateAnswer(
-    { job, item, question: turn.question, answer, isFollowUp: turn.kind === "follow_up", followUpsLeft: MAX_FOLLOW_UPS - iv.followUpsUsed },
-    iv.mode,
-  );
-  await db.update(schema.interviewTurns).set({ evaluation: result.evaluation }).where(eq(schema.interviewTurns.id, turn.id));
+  const turns = await db.query.interviewTurns.findMany({ where: eq(schema.interviewTurns.interviewId, iv.id), orderBy: asc(schema.interviewTurns.seq) });
+  const current = turn.planIndex;
+  const isLast = current + 1 >= iv.plan.length;
+  const extrasUsed = turns.filter((t) => t.planIndex === current && t.kind !== "question").length;
+  const minutesLeft = (iv.deadlineAt.getTime() - Date.now()) / 60_000;
+  const nextQuestion = iv.plan[current + 1]?.question ?? null;
 
-  let nextQuestion: { planIndex: number; kind: "question" | "follow_up"; question: string } | null = null;
-  let followUpsUsed = iv.followUpsUsed;
-  let cursor = iv.cursor;
-  if (result.followUp) {
-    nextQuestion = { planIndex: turn.planIndex, kind: "follow_up", question: result.followUp };
-    followUpsUsed++;
-  } else if (turn.planIndex + 1 < iv.plan.length) {
-    cursor = turn.planIndex + 1;
-    nextQuestion = { planIndex: cursor, kind: "question", question: iv.plan[cursor]!.question };
+  let action: ConversationAction;
+  let text = "";
+  let injection = false;
+  const say = (t: string) => {
+    text += t;
+    io.onText(t);
+  };
+
+  if (iv.mode === "ai" && aiConfigured()) {
+    try {
+      const out = await converse(
+        {
+          job,
+          candidateName: user.name,
+          profile: app.resumeProfile ?? null,
+          resumeText: app.resumeText,
+          plan: iv.plan,
+          current,
+          extrasUsed,
+          minutesLeft,
+          history: turns.filter((t) => t.answer !== null).map((t) => ({ ai: t.question, candidate: t.answer!, planIndex: t.planIndex })),
+        },
+        say,
+        io.signal,
+      );
+      action = out.action;
+      injection = out.injection;
+    } catch (e) {
+      if (!(e instanceof AIError)) throw e;
+      console.warn("Live interviewer reply failed:", e.message);
+      action = "next";
+    }
+  } else {
+    action = "next";
   }
 
-  if (!nextQuestion) {
+  // Keep the interview moving whatever the model chose.
+  if (action === "next" && isLast) action = "end";
+  if ((action === "follow_up" || action === "clarify" || action === "aside") && extrasUsed >= HARD_EXTRAS_PER_TOPIC) {
+    action = isLast ? "end" : "next";
+    say(`${text ? " " : ""}${isLast ? "Thanks, that's everything I wanted to cover." : `${pickOne(TRANSITIONS)} ${nextQuestion}`}`);
+  } else if (!text.trim()) {
+    // Model failed or bank mode: a neutral line plus the next planned question.
+    if (action !== "end" && action !== "next") action = isLast ? "end" : "next";
+    say(action === "end" ? "Thank you, that's all my questions. The hiring team will review our conversation and email you about the next step." : `${pickOne(NEUTRAL)} ${nextQuestion}`);
+  }
+
+  if (injection) {
+    await db
+      .update(schema.interviewTurns)
+      .set({ evaluation: { score: null, quality: null, covered: [], missed: [], note: INJECTION_NOTE, injection: true } })
+      .where(eq(schema.interviewTurns.id, turn.id));
+  }
+
+  if (action === "next") io.defer(scoreTopic(iv, job, current).catch((e) => console.error("Topic scoring failed", e)));
+
+  if (action === "end") {
     const done = await finishInterview(iv, job, { app, user }, "completed");
-    return viewOf(done, result.reply);
+    return viewOf(done, text.trim());
   }
 
-  const [updated] = await db.update(schema.interviews).set({ cursor, followUpsUsed }).where(eq(schema.interviews.id, iv.id)).returning();
-  await db.insert(schema.interviewTurns).values({ interviewId: iv.id, seq: turn.seq + 1, planIndex: nextQuestion.planIndex, kind: nextQuestion.kind, question: nextQuestion.question, askedAt: new Date() });
-  return viewOf(updated!, result.reply);
+  const planIndex = action === "next" ? current + 1 : current;
+  const kind = action === "next" ? "question" : action;
+  const [updated] = await db
+    .update(schema.interviews)
+    .set({ cursor: planIndex, followUpsUsed: iv.followUpsUsed + (action === "next" ? 0 : 1) })
+    .where(eq(schema.interviews.id, iv.id))
+    .returning();
+  await db.insert(schema.interviewTurns).values({ interviewId: iv.id, seq: turn.seq + 1, planIndex, kind, question: text.trim(), askedAt: new Date() });
+  return viewOf(updated!);
 }
 
 /** Ends the interview once: scores it, stores the report and moves the application on. */
@@ -156,7 +236,14 @@ export async function finishInterview(
     .returning();
   if (!claimed) return (await db.query.interviews.findFirst({ where: eq(schema.interviews.id, iv.id) }))!;
 
-  const turns = await db.query.interviewTurns.findMany({ where: eq(schema.interviewTurns.interviewId, iv.id), orderBy: asc(schema.interviewTurns.seq) });
+  // Score topics that were answered but not scored yet (the last one, or ones
+  // whose background scoring hasn't finished).
+  let turns = await db.query.interviewTurns.findMany({ where: eq(schema.interviewTurns.interviewId, iv.id), orderBy: asc(schema.interviewTurns.seq) });
+  const unscored = turns.filter((t) => t.kind === "question" && t.answer !== null && (!t.evaluation || t.evaluation.note === INJECTION_NOTE));
+  if (unscored.length) {
+    await Promise.all(unscored.map((t) => scoreTopic(iv, job, t.planIndex)));
+    turns = await db.query.interviewTurns.findMany({ where: eq(schema.interviewTurns.interviewId, iv.id), orderBy: asc(schema.interviewTurns.seq) });
+  }
   const report = await buildReport(job, iv.plan, turns, iv.mode);
   const [final] = await db.update(schema.interviews).set({ report, score: report.score }).where(eq(schema.interviews.id, iv.id)).returning();
 

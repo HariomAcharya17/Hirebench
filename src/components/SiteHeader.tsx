@@ -1,3 +1,4 @@
+import { Building2 } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getUser, isStaff } from "@/lib/server/auth";
@@ -6,23 +7,30 @@ import { ThemeToggle } from "./ThemeToggle";
 import { UserMenu } from "./UserMenu";
 import { ButtonLink } from "./ui";
 
+const NAV = [
+  { href: "/jobs", label: "Find jobs" },
+  { href: "/jobs?mode=remote", label: "Remote" },
+  { href: "/jobs?level=intern", label: "Internships" },
+  { href: "/jobs?level=entry", label: "Freshers" },
+  { href: "/#how", label: "How hiring works" },
+];
+
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border/70 bg-bg/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-8 px-4 sm:px-6">
         <Logo />
-        <nav className="hidden items-center gap-1 text-sm sm:flex">
-          <Link href="/jobs" className="rounded-lg px-3 py-1.5 text-muted transition hover:bg-surface-2 hover:text-text">
-            Jobs
-          </Link>
-          <Link href="/#how" className="rounded-lg px-3 py-1.5 text-muted transition hover:bg-surface-2 hover:text-text">
-            How it works
-          </Link>
-          <Link href="/#fair" className="rounded-lg px-3 py-1.5 text-muted transition hover:bg-surface-2 hover:text-text">
-            Fairness
-          </Link>
+        <nav className="hidden h-full items-stretch text-[14px] font-medium md:flex">
+          {NAV.map((n) => (
+            <Link key={n.href} href={n.href} className="flex items-center border-b-2 border-transparent px-3 text-muted transition hover:border-accent hover:text-text">
+              {n.label}
+            </Link>
+          ))}
         </nav>
         <div className="ml-auto flex items-center gap-2">
+          <Link href="/login?next=/recruit" className="mr-2 hidden items-center gap-1.5 text-[13.5px] font-medium text-muted hover:text-accent lg:inline-flex">
+            <Building2 className="size-4" /> For employers
+          </Link>
           <ThemeToggle />
           <Suspense fallback={<div className="h-8 w-24" />}>
             <Account />
@@ -38,17 +46,17 @@ async function Account() {
   if (!user)
     return (
       <>
-        <ButtonLink href="/login" variant="ghost" size="sm">
+        <ButtonLink href="/login" variant="secondary" size="sm" className="rounded-full px-4">
           Sign in
         </ButtonLink>
-        <ButtonLink href="/signup" variant="primary" size="sm">
-          Get started
+        <ButtonLink href="/signup" variant="primary" size="sm" className="rounded-full px-4">
+          Register
         </ButtonLink>
       </>
     );
   return (
     <>
-      <ButtonLink href={isStaff(user) ? "/recruit" : "/dashboard"} variant="secondary" size="sm" className="hidden sm:inline-flex">
+      <ButtonLink href={isStaff(user) ? "/recruit" : "/dashboard"} variant="secondary" size="sm" className="hidden rounded-full sm:inline-flex">
         {isStaff(user) ? "Recruiter console" : "My applications"}
       </ButtonLink>
       <UserMenu name={user.name} email={user.email} staff={isStaff(user)} />

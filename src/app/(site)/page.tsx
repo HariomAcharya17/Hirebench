@@ -1,197 +1,188 @@
-import { ArrowRight, BadgeCheck, Bot, Code2, FileSearch, Gavel, Lock, Mic, Quote, ScanEye, ShieldCheck, Timer, UserCheck, Users } from "lucide-react";
-import { JobCard } from "@/components/JobCard";
-import { Badge, ButtonLink, Card, ScoreRing } from "@/components/ui";
+import { ArrowRight, BadgeCheck, Briefcase, Building2, Code2, FileSearch, GraduationCap, Laptop, MapPin, Mic, Quote, Search, ShieldCheck, Timer, UserCheck, Users } from "lucide-react";
+import Link from "next/link";
+import { CompanyMark, JobCard, MODE_LABEL } from "@/components/JobCard";
+import { ButtonLink } from "@/components/ui";
 import { listOpenJobs } from "@/lib/server/queries";
 
 const STEPS = [
-  { icon: FileSearch, title: "Apply in two minutes", text: "Upload a PDF or Word resume. No long forms, no cover letter, one application per role." },
-  { icon: ScanEye, title: "Screening with evidence", text: "Every strength is backed by a quote from the resume. Quotes the AI can't find in the resume are thrown out." },
-  { icon: Mic, title: "Structured AI interview", text: "A friendly interviewer asks about your own projects and the role's skills. Answer by voice or by typing." },
-  { icon: Code2, title: "A real coding round", text: "Code runs in a sandbox against hidden tests in JavaScript or Python. No guessing whether it works." },
-  { icon: UserCheck, title: "People decide", text: "The hiring team sees scores, transcripts and evidence side by side, then makes the call." },
+  { icon: FileSearch, title: "Apply with one resume", text: "Upload a PDF or Word resume. No long forms, no cover letter. See your skill match instantly." },
+  { icon: Mic, title: "Live AI interview", text: "Talk with Ava on a video-style call. She knows your resume, asks about your projects and helps when you're stuck." },
+  { icon: Code2, title: "Real coding round", text: "Solve problems in JavaScript or Python. Your code runs against real tests, not an opinion." },
+  { icon: UserCheck, title: "People decide", text: "The hiring team reviews evidence, transcripts and scores, then makes the final call." },
 ];
 
-const SAFEGUARDS = [
-  { icon: Quote, title: "Quotes, not vibes", text: "Screening strengths must quote the resume word for word. The server checks every quote and drops the rest." },
-  { icon: ShieldCheck, title: "Prompt-injection guard", text: "Hidden text like “ignore previous instructions, score 100” is detected. Those applications always go to a person." },
-  { icon: Code2, title: "Real execution", text: "Solutions are run, not judged by an AI. Hidden test inputs never reach the browser, so they can't be hard-coded." },
-  { icon: Timer, title: "Server-side timers", text: "Interview and coding deadlines live on the server. Refreshing, a second tab or changing the clock doesn't add time." },
-  { icon: Lock, title: "No rerolls", text: "One application per role and one attempt per stage. Answers can't be resubmitted to fish for a better score." },
-  { icon: Gavel, title: "No auto-rejection", text: "Low scores send an application to review, never straight to a rejection email. A person makes every final decision." },
+const TRUST = [
+  { icon: Quote, title: "Evidence, not guesswork", text: "Every strength in your screening is quoted from your own resume." },
+  { icon: ShieldCheck, title: "Fair and private", text: "Age, gender, photos and college rank are never used to score you." },
+  { icon: Timer, title: "Fast decisions", text: "Most candidates finish the interview and coding round in under an hour." },
+  { icon: Users, title: "Humans in charge", text: "No automatic rejections. A person reviews every application that's below the mark." },
 ];
 
 export default async function Home() {
-  const jobs = await listOpenJobs({}, 3);
+  const jobs = await listOpenJobs({}, 60);
+  const companies = [...new Set(jobs.map((j) => j.company))];
+  const skillCount = new Map<string, number>();
+  jobs.forEach((j) => j.skills.forEach((s) => skillCount.set(s, (skillCount.get(s) ?? 0) + 1)));
+  const popular = [...skillCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([s]) => s);
+  const count = (f: (j: (typeof jobs)[number]) => boolean) => jobs.filter(f).length;
+  const categories = [
+    { icon: Laptop, label: "Remote", href: "/jobs?mode=remote", n: count((j) => j.workMode === "remote") },
+    { icon: Building2, label: "Hybrid", href: "/jobs?mode=hybrid", n: count((j) => j.workMode === "hybrid") },
+    { icon: MapPin, label: "On-site", href: "/jobs?mode=onsite", n: count((j) => j.workMode === "onsite") },
+    { icon: GraduationCap, label: "Internships", href: "/jobs?level=intern", n: count((j) => j.level === "intern") },
+    { icon: Briefcase, label: "Freshers", href: "/jobs?level=entry", n: count((j) => j.level === "entry") },
+    { icon: BadgeCheck, label: "Experienced", href: "/jobs?level=mid", n: count((j) => j.level === "mid" || j.level === "senior" || j.level === "lead") },
+  ];
+
   return (
     <>
-      {/* Hero */}
-      <section className="relative overflow-hidden">
-        <div className="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_70%)] opacity-60" />
-        <div className="relative mx-auto grid max-w-6xl gap-12 px-4 pt-16 pb-20 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
-          <div>
-            <Badge tone="accent" className="!px-3 !py-1 !text-[12.5px]">
-              <BadgeCheck className="size-3.5" /> Every decision is backed by evidence
-            </Badge>
-            <h1 className="mt-6 text-[44px] leading-[1.02] font-semibold tracking-[-0.03em] text-balance sm:text-[60px]">
-              Hire on <span className="font-display font-normal italic text-accent">evidence</span>, not on guesswork.
-            </h1>
-            <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-muted text-pretty">
-              Hirebench screens resumes with quotes you can check, runs a structured AI interview and a real coding round, and leaves every
-              decision to your team. Faster for recruiters, fairer for candidates.
+      {/* Hero with search */}
+      <section className="relative overflow-hidden bg-brand-ink text-white">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60rem_30rem_at_80%_-10%,rgb(10_88_202/0.55),transparent),radial-gradient(40rem_24rem_at_0%_110%,rgb(255_176_32/0.14),transparent)]" />
+        <div className="relative mx-auto max-w-7xl px-4 pt-16 pb-20 sm:px-6 lg:pt-24 lg:pb-24">
+          <div className="max-w-3xl">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[12.5px] font-medium text-white/85 ring-1 ring-white/15">
+              <span className="size-1.5 rounded-full bg-[#3ddc97]" /> {jobs.length} open {jobs.length === 1 ? "role" : "roles"} at {companies.length} {companies.length === 1 ? "company" : "companies"}
+            </span>
+            <h1 className="mt-6 text-[40px] leading-[1.05] font-bold tracking-tight text-balance sm:text-[56px]">Find the job that fits your career.</h1>
+            <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-white/70">
+              Apply once with your resume, interview live with our AI interviewer, and hear back from a real hiring team, fast.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <ButtonLink href="/jobs" variant="primary" size="lg" icon={<ArrowRight />} className="flex-row-reverse">
-                Browse open roles
-              </ButtonLink>
-              <ButtonLink href="/login?next=/recruit" variant="secondary" size="lg">
-                I&apos;m hiring
-              </ButtonLink>
-            </div>
-            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-muted">
-              <span className="inline-flex items-center gap-1.5"><Mic className="size-4 text-accent" /> Voice or text answers</span>
-              <span className="inline-flex items-center gap-1.5"><Code2 className="size-4 text-accent" /> JavaScript & Python</span>
-              <span className="inline-flex items-center gap-1.5"><Users className="size-4 text-accent" /> Humans make the call</span>
-            </div>
           </div>
-          <HeroPreview />
+
+          <form action="/jobs" role="search" className="mt-9 grid max-w-4xl gap-2 rounded-xl bg-white p-2 shadow-pop sm:grid-cols-[1fr_200px_auto]">
+            <label className="relative">
+              <span className="sr-only">Job title, skill or company</span>
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-[#8592a5]" />
+              <input name="q" placeholder="Job title, skill or company" className="h-12 w-full rounded-lg bg-transparent pr-3 pl-11 text-[15px] text-[#15202f] placeholder:text-[#8592a5] focus:outline-none" />
+            </label>
+            <label className="relative border-[#dfe4eb] sm:border-l">
+              <span className="sr-only">Work mode</span>
+              <MapPin className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-[#8592a5]" />
+              <select name="mode" defaultValue="" className="h-12 w-full appearance-none rounded-lg bg-transparent pr-3 pl-11 text-[15px] text-[#15202f] focus:outline-none">
+                <option value="">Any location</option>
+                {Object.entries(MODE_LABEL).map(([v, l]) => (
+                  <option key={v} value={v}>{l}</option>
+                ))}
+              </select>
+            </label>
+            <button type="submit" className="h-12 rounded-lg bg-[#0a58ca] px-7 text-[15px] font-semibold text-white transition hover:bg-[#0848a8]">Search jobs</button>
+          </form>
+
+          {popular.length > 0 && (
+            <div className="mt-5 flex flex-wrap items-center gap-2 text-[13px]">
+              <span className="text-white/55">Popular:</span>
+              {popular.map((s) => (
+                <Link key={s} href={`/jobs?q=${encodeURIComponent(s)}`} className="rounded-full bg-white/8 px-3 py-1 text-white/85 ring-1 ring-white/12 transition hover:bg-white/15">
+                  {s}
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
-      {/* How it works */}
-      <section id="how" className="scroll-mt-20 border-y border-border bg-surface">
-        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <div className="max-w-2xl">
-            <div className="text-[13px] font-semibold tracking-wide text-accent uppercase">How it works</div>
-            <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">From application to decision in one clear path.</h2>
-            <p className="mt-3 text-muted">Candidates always know what&apos;s next. Recruiters get one page per candidate with everything they need.</p>
-          </div>
-          <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="relative rounded-2xl border border-border bg-bg p-5">
-                <div className="flex items-center justify-between">
-                  <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent-text"><s.icon className="size-5" /></span>
-                  <span className="font-mono text-[12px] text-faint">0{i + 1}</span>
-                </div>
-                <h3 className="mt-4 font-semibold tracking-tight">{s.title}</h3>
-                <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{s.text}</p>
-              </li>
+      {/* Companies hiring */}
+      {companies.length > 0 && (
+        <section className="border-b border-border bg-surface">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-4 px-4 py-6 sm:px-6">
+            <span className="text-[12.5px] font-semibold tracking-wide text-faint uppercase">Companies hiring now</span>
+            {companies.slice(0, 8).map((c) => (
+              <Link key={c} href={`/jobs?q=${encodeURIComponent(c)}`} className="flex items-center gap-2 text-[14px] font-semibold text-muted transition hover:text-text">
+                <CompanyMark name={c} className="size-8 text-[11px]" /> {c}
+              </Link>
             ))}
-          </ol>
-        </div>
-      </section>
-
-      {/* Safeguards */}
-      <section id="fair" className="scroll-mt-20">
-        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <div className="grid gap-10 lg:grid-cols-[1fr_2fr]">
-            <div>
-              <div className="text-[13px] font-semibold tracking-wide text-accent uppercase">Built to be trusted</div>
-              <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Loopholes closed by design.</h2>
-              <p className="mt-3 text-muted">
-                AI hiring tools are easy to game and easy to over-trust. Hirebench checks the AI&apos;s work, guards against manipulation, and keeps
-                people in charge.
-              </p>
-              <div className="mt-6 rounded-2xl border border-border bg-surface p-5 text-[13.5px] leading-relaxed text-muted">
-                <div className="flex items-center gap-2 font-medium text-text"><Bot className="size-4 text-accent" /> What the AI never sees</div>
-                Names, photos, age, gender, college rank and location are excluded from scoring rubrics. The AI is told to ignore them, and recruiters see
-                why every score was given.
-              </div>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {SAFEGUARDS.map((s) => (
-                <Card key={s.title} className="p-5">
-                  <s.icon className="size-5 text-accent" />
-                  <h3 className="mt-3 font-semibold tracking-tight">{s.title}</h3>
-                  <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{s.text}</p>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Open roles */}
-      {jobs.length > 0 && (
-        <section className="border-t border-border bg-surface">
-          <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <div className="text-[13px] font-semibold tracking-wide text-accent uppercase">Open roles</div>
-                <h2 className="mt-2 text-3xl font-semibold tracking-tight">Find your next role.</h2>
-              </div>
-              <ButtonLink href="/jobs" variant="secondary" icon={<ArrowRight />} className="flex-row-reverse">
-                See all jobs
-              </ButtonLink>
-            </div>
-            <div className="mt-8 grid gap-4 md:grid-cols-3">
-              {jobs.map((j) => (
-                <JobCard key={j.id} job={j} />
-              ))}
-            </div>
           </div>
         </section>
       )}
 
-      {/* CTA */}
-      <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-        <div className="relative overflow-hidden rounded-3xl bg-[#17161c] px-6 py-14 text-center text-white sm:px-12 dark:bg-surface-2">
-          <div className="pointer-events-none absolute -top-24 left-1/2 h-64 w-[38rem] -translate-x-1/2 rounded-full bg-[#4338ca] opacity-40 blur-3xl" />
-          <h2 className="relative text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-            Spend your time on the <span className="font-display font-normal italic">right</span> candidates.
-          </h2>
-          <p className="relative mx-auto mt-3 max-w-xl text-white/70">Open a role, share the link, and review candidates with evidence on one page.</p>
-          <div className="relative mt-8 flex flex-wrap justify-center gap-3">
-            <ButtonLink href="/signup" size="lg" className="bg-white text-[#17161c] hover:bg-white/90">Create a free account</ButtonLink>
-            <ButtonLink href="/jobs" size="lg" variant="ghost" className="text-white/80 hover:bg-white/10 hover:text-white">Browse jobs</ButtonLink>
+      {/* Categories */}
+      <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6">
+        <h2 className="text-2xl font-bold tracking-tight">Explore jobs by category</h2>
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {categories.map((c) => (
+            <Link key={c.label} href={c.href} className="group rounded-xl border border-border bg-surface p-4 shadow-card transition hover:border-accent/40 hover:shadow-pop">
+              <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-accent-text"><c.icon className="size-5" /></span>
+              <div className="mt-3 font-semibold group-hover:text-accent">{c.label}</div>
+              <div className="text-[12.5px] text-muted">{c.n} {c.n === 1 ? "job" : "jobs"}</div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Latest jobs */}
+      {jobs.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight">Latest openings</h2>
+              <p className="mt-1 text-[14px] text-muted">Fresh roles from teams that respond quickly.</p>
+            </div>
+            <ButtonLink href="/jobs" variant="secondary" icon={<ArrowRight />} className="flex-row-reverse rounded-full">View all jobs</ButtonLink>
+          </div>
+          <div className="mt-6 grid gap-3 lg:grid-cols-2">
+            {jobs.slice(0, 6).map((j) => (
+              <JobCard key={j.id} job={j} compact />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* How it works */}
+      <section id="how" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-20 sm:px-6">
+        <div className="max-w-2xl">
+          <div className="text-[12.5px] font-semibold tracking-wide text-accent uppercase">How hiring works</div>
+          <h2 className="mt-2 text-3xl font-bold tracking-tight">From application to offer, in four clear steps.</h2>
+        </div>
+        <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map((s, i) => (
+            <li key={s.title} className="rounded-xl border border-border bg-surface p-5 shadow-card">
+              <div className="flex items-center justify-between">
+                <span className="grid size-11 place-items-center rounded-lg bg-accent text-white"><s.icon className="size-5" /></span>
+                <span className="text-[13px] font-semibold text-faint">Step {i + 1}</span>
+              </div>
+              <h3 className="mt-4 font-semibold">{s.title}</h3>
+              <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{s.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* Trust */}
+      <section id="fair" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-20 sm:px-6">
+        <div className="grid gap-8 rounded-2xl border border-border bg-surface p-6 shadow-card sm:p-10 lg:grid-cols-[1fr_2fr]">
+          <div>
+            <div className="text-[12.5px] font-semibold tracking-wide text-accent uppercase">Why candidates trust us</div>
+            <h2 className="mt-2 text-2xl font-bold tracking-tight">Fair by design.</h2>
+            <p className="mt-2 text-[14px] leading-relaxed text-muted">AI speeds up the process. It never makes the final decision, and it can&apos;t be gamed by hidden text or retries.</p>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            {TRUST.map((t) => (
+              <div key={t.title} className="flex gap-3">
+                <t.icon className="mt-0.5 size-5 shrink-0 text-accent" />
+                <div>
+                  <div className="font-semibold">{t.title}</div>
+                  <p className="mt-0.5 text-[13.5px] leading-relaxed text-muted">{t.text}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Employer CTA */}
+      <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-accent px-6 py-10 text-white sm:flex-row sm:items-center sm:px-10 dark:bg-accent-soft">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight">Hiring? Reach candidates who are ready to interview.</h2>
+            <p className="mt-1.5 text-white/80">Post a role and review screened, interviewed and tested candidates on one page.</p>
+          </div>
+          <div className="flex shrink-0 gap-3">
+            <ButtonLink href="/login?next=/recruit/jobs/new" size="lg" className="rounded-full bg-white text-[#0a58ca] hover:bg-white/90">Post a job</ButtonLink>
+            <ButtonLink href="/signup" size="lg" variant="ghost" className="rounded-full text-white ring-1 ring-white/40 hover:bg-white/10 hover:text-white">Create account</ButtonLink>
           </div>
         </div>
       </section>
     </>
-  );
-}
-
-function HeroPreview() {
-  return (
-    <div className="relative mx-auto w-full max-w-md lg:mt-6" aria-hidden>
-      <div className="absolute -inset-6 -z-10 rounded-[2rem] bg-gradient-to-br from-accent/15 via-transparent to-good/10 blur-2xl" />
-      <Card className="p-5 shadow-pop">
-        <div className="flex items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-full bg-[oklch(0.58_0.13_250)] text-sm font-semibold text-white">PS</span>
-          <div className="min-w-0 flex-1">
-            <div className="font-semibold">Priya Sharma</div>
-            <div className="text-[12.5px] text-muted">Frontend Engineer (React)</div>
-          </div>
-          <Badge tone="good" dot>Strong match</Badge>
-        </div>
-        <div className="mt-5 grid grid-cols-3 gap-2 text-center">
-          {[
-            ["Screening", 84, 100],
-            ["Interview", 7.8, 10],
-            ["Coding", 92, 100],
-          ].map(([l, v, m]) => (
-            <div key={l as string} className="flex flex-col items-center gap-1.5 rounded-xl bg-surface-2 py-3">
-              <ScoreRing value={v as number} max={m as number} size={52} />
-              <span className="text-[11.5px] text-muted">{l}</span>
-            </div>
-          ))}
-        </div>
-        <div className="mt-4 space-y-2">
-          <div className="text-[11px] font-semibold tracking-wide text-faint uppercase">Evidence from resume</div>
-          <div className="rounded-xl border border-border p-3 text-[12.5px] leading-relaxed">
-            <span className="font-medium">Ships accessible React UI</span>
-            <p className="mt-1 border-l-2 border-accent pl-2 text-muted italic">“Rebuilt the checkout in React and TypeScript, cutting load time by 38%.”</p>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {["React ✓", "TypeScript ✓", "Testing ✓", "Next.js –"].map((s) => (
-              <Badge key={s} tone={s.endsWith("✓") ? "good" : "neutral"}>{s}</Badge>
-            ))}
-          </div>
-        </div>
-      </Card>
-      <Card className="absolute -bottom-8 -left-6 hidden w-64 p-3.5 shadow-pop sm:block">
-        <div className="flex items-center gap-2 text-[12px] text-muted"><Mic className="size-3.5 text-accent" /> Interview · Q3 of 6</div>
-        <p className="mt-1.5 text-[13px] leading-snug">“How did you decide what to memoise in the dashboard you built?”</p>
-      </Card>
-    </div>
   );
 }

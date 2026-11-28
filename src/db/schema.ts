@@ -138,6 +138,11 @@ export const interviews = pgTable("interviews", {
   integrity: jsonb("integrity").$type<IntegrityLog>().notNull().default({}),
 });
 
+// question: a planned question. follow_up: a deeper probe on the same topic.
+// clarify: the interviewer explained or corrected something. aside: the candidate asked
+// something outside the interview and the interviewer answered it.
+export const TURN_KINDS = ["question", "follow_up", "clarify", "aside"] as const;
+
 export const interviewTurns = pgTable(
   "interview_turns",
   {
@@ -147,7 +152,7 @@ export const interviewTurns = pgTable(
       .references(() => interviews.id, { onDelete: "cascade" }),
     seq: integer("seq").notNull(),
     planIndex: integer("plan_index").notNull(),
-    kind: text("kind", { enum: ["question", "follow_up"] }).notNull(),
+    kind: text("kind", { enum: TURN_KINDS }).notNull(),
     question: text("question").notNull(),
     answer: text("answer"),
     source: text("source", { enum: ["text", "voice"] }),
