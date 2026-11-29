@@ -9,7 +9,6 @@ import { STAGES, type Stage } from "@/db/schema";
 import { assertStaff, AuthError } from "@/lib/server/auth";
 import { hashPassword } from "@/lib/server/password";
 import { questionScores } from "@/lib/server/interview";
-import { sendMail } from "@/lib/server/mail";
 import { ALLOWED_MOVES, logEvent, moveTo, updateApplication } from "@/lib/server/pipeline";
 import { PROBLEMS } from "@/lib/server/problems";
 import { STAGE_INFO } from "@/lib/stages";
@@ -153,29 +152,13 @@ export async function scheduleHr(applicationId: string, input: z.input<typeof Hr
   try {
     const staff = await assertStaff();
     const hr = HrSchema.parse(input);
-    const { app, job, user } = await loadApp(applicationId);
+    const { app } = await loadApp(applicationId);
     if (!["review", "hr"].includes(app.stage)) return { ok: false, error: "Schedule the HR round from Team review." };
     await updateApplication(app.id, { stage: "hr", hrSchedule: hr });
     await logEvent(app.id, "stage", `HR round scheduled for ${formatDateTime(hr.when)} by ${staff.name}`, "internal", staff.id);
     await logEvent(app.id, "update", `Your HR conversation is scheduled for ${formatDateTime(hr.when)}.`, "candidate", staff.id);
-    await sendMail({
-      to: user.email,
-      subject: `Your HR conversation for ${job.title} at ${job.company}`,
-      paragraphs: [
-        `Hi ${user.name.split(" ")[0]},`,
-        `Great news: you've cleared the earlier rounds for ${job.title}. We'd like to invite you to a conversation with our HR team.`,
-        ...(hr.note ? [hr.note] : []),
-        "If the time doesn't work, reply to the recruiter who contacted you and we'll find another slot.",
-      ],
-      details: [
-        ["When", formatDateTime(hr.when)],
-        ["How", hr.mode],
-        ["Where", hr.location],
-      ],
-      action: { label: "See your application", path: `/applications/${app.id}` },
-    });
     revalidatePath(`/recruit/candidates/${app.id}`);
-    return { ok: true, message: "HR round scheduled and the candidate was emailed." };
+    return { ok: true, message: "HR round scheduled. The candidate sees it on their application page." };
   } catch (e) {
     return failure(e);
   }

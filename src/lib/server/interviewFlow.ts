@@ -194,7 +194,7 @@ export async function respondTurn(
   } else if (!text.trim()) {
     // Model failed or bank mode: a neutral line plus the next planned question.
     if (action !== "end" && action !== "next") action = isLast ? "end" : "next";
-    say(action === "end" ? "Thank you, that's all my questions. The hiring team will review our conversation and email you about the next step." : `${pickOne(NEUTRAL)} ${nextQuestion}`);
+    say(action === "end" ? "Thank you, that's all my questions. The hiring team will review our conversation, and you'll see the next step on your application page." : `${pickOne(NEUTRAL)} ${nextQuestion}`);
   }
 
   if (injection) {
@@ -257,7 +257,7 @@ export async function finishInterview(
   const who = { name: ctx.user.name, email: ctx.user.email, job, applicationId: ctx.app.id };
   const current = { id: ctx.app.id, stage: "interview" as const };
   if (report.passed && job.codingProblems.length) await moveTo(current, "coding", who, { reason: "passed interview" });
-  else await moveTo(current, "review", who, { reason: report.passed ? "passed interview" : report.passed === false ? "below interview mark" : "needs manual scoring", quiet: report.passed !== true });
+  else await moveTo(current, "review", who, { reason: report.passed ? "passed interview" : report.passed === false ? "below interview mark" : "needs manual scoring" });
   return final!;
 }
 

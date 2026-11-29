@@ -31,7 +31,7 @@ export default async function InterviewPage({ params }: PageProps<"/applications
       <div className="mx-auto w-full max-w-lg px-4 py-20 text-center">
         <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-good-soft text-good">{iv.status === "completed" ? <CheckCircle2 className="size-7" /> : <Clock className="size-7" />}</span>
         <h1 className="mt-6 text-2xl font-semibold tracking-tight">{iv.status === "completed" ? "Interview complete. Thank you!" : "Time's up. Your answers are saved."}</h1>
-        <p className="mt-2 text-muted">The hiring team will review your answers. We&apos;ll email you about the next step, and you can follow progress on your application page.</p>
+        <p className="mt-2 text-muted">The hiring team will review your answers. You can follow the next step on your application page.</p>
         <Card className="mt-8 p-4 text-left text-[13.5px] text-muted">You can close this page. There&apos;s nothing else you need to do for the interview.</Card>
         <ButtonLink href={`/applications/${app.id}`} variant="primary" className="mt-6">Back to my application</ButtonLink>
       </div>

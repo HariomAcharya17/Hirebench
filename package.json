@@ -17,6 +17,7 @@
     "@codemirror/lang-javascript": "^6.2.5",
     "@codemirror/lang-python": "^6.2.1",
     "@electric-sql/pglite": "^0.6.1",
+    "@react-pdf/renderer": "4.9.0",
     "@uiw/react-codemirror": "^4.25.13",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
@@ -24,7 +25,6 @@
     "mammoth": "^1.13.0",
     "motion": "^14.14.0",
     "next": "16.4.6",
-    "nodemailer": "^10.6.1",
     "postgres": "^4.1.1",
     "pyodide": "^314.0.8",
     "quickjs-emscripten": "^0.32.0",
@@ -38,7 +38,6 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.4",
-    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "drizzle-kit": "^0.31.11",
@@ -48,5 +47,8 @@
     "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@react-pdf/font": "4.1.2"
   }
 }

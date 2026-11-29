@@ -3,6 +3,8 @@ import type {
   CodingResult,
   InterviewPlanItem,
   InterviewReport,
+  PracticeReport,
+  ResumeData,
   ResumeProfile,
   ScreeningResult,
   TurnEvaluation,
@@ -219,15 +221,61 @@ export const events = pgTable(
   (t) => [index("events_app_idx").on(t.applicationId)],
 );
 
-export const outbox = pgTable("outbox", {
-  id: id(),
-  to: text("to").notNull(),
-  subject: text("subject").notNull(),
-  html: text("html").notNull(),
-  text: text("text").notNull(),
-  status: text("status", { enum: ["sent", "saved", "failed"] }).notNull(),
-  error: text("error"),
-  createdAt: createdAt(),
+// Mock interviews a candidate runs for practice. Not linked to any job or application.
+export const practiceSessions = pgTable(
+  "practice_sessions",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    roleKey: text("role_key").notNull(),
+    roleTitle: text("role_title").notNull(),
+    level: text("level", { enum: LEVELS }).notNull(),
+    skills: jsonb("skills").$type<string[]>().notNull(),
+    focus: text("focus").notNull(),
+    resumeText: text("resume_text"),
+    status: text("status", { enum: INTERVIEW_STATUS }).notNull().default("active"),
+    mode: text("mode", { enum: ["ai", "bank"] }).notNull(),
+    // Holds the rubric. Shown to the candidate only in the report, after the session ends.
+    plan: jsonb("plan").$type<InterviewPlanItem[]>().notNull(),
+    startedAt: ts("started_at").notNull(),
+    deadlineAt: ts("deadline_at").notNull(),
+    completedAt: ts("completed_at"),
+    score: doublePrecision("score"),
+    report: jsonb("report").$type<PracticeReport>(),
+  },
+  (t) => [index("practice_user_idx").on(t.userId)],
+);
+
+export const practiceTurns = pgTable(
+  "practice_turns",
+  {
+    id: id(),
+    sessionId: uuid("session_id")
+      .notNull()
+      .references(() => practiceSessions.id, { onDelete: "cascade" }),
+    seq: integer("seq").notNull(),
+    planIndex: integer("plan_index").notNull(),
+    kind: text("kind", { enum: TURN_KINDS }).notNull(),
+    question: text("question").notNull(),
+    answer: text("answer"),
+    source: text("source", { enum: ["text", "voice"] }),
+    evaluation: jsonb("evaluation").$type<TurnEvaluation>(),
+    askedAt: ts("asked_at").notNull(),
+    answeredAt: ts("answered_at"),
+  },
+  (t) => [uniqueIndex("practice_turns_seq_uq").on(t.sessionId, t.seq)],
+);
+
+// One resume per user from the resume builder.
+export const resumeDrafts = pgTable("resume_drafts", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  template: text("template").notNull().default("classic"),
+  data: jsonb("data").$type<ResumeData>().notNull(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
 });
 
 export const rateLimits = pgTable("rate_limits", {
@@ -243,3 +291,5 @@ export type Interview = typeof interviews.$inferSelect;
 export type InterviewTurn = typeof interviewTurns.$inferSelect;
 export type CodingRound = typeof codingRounds.$inferSelect;
 export type Submission = typeof submissions.$inferSelect;
+export type PracticeSession = typeof practiceSessions.$inferSelect;
+export type PracticeTurn = typeof practiceTurns.$inferSelect;

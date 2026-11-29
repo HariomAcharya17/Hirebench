@@ -92,3 +92,72 @@ export interface CodingResult {
   /** Compile or runtime problem that stopped every test. */
   fatal?: string;
 }
+
+/** Coaching feedback a candidate gets after a mock interview. */
+export interface PracticeReport {
+  method: "ai" | "self";
+  /** 0–10, or null when there was no AI to score answers. */
+  score: number | null;
+  summary: string;
+  strengths: string[];
+  improvements: string[];
+  perQuestion: {
+    topic: string;
+    question: string;
+    answer: string | null;
+    score: number | null;
+    /** What went well, from the rubric. */
+    covered: string[];
+    /** What a strong answer would add. */
+    missed: string[];
+    tip: string;
+  }[];
+}
+
+export interface ResumeEntry {
+  id: string;
+  title: string;
+  org: string;
+  location: string;
+  start: string;
+  end: string;
+  bullets: string[];
+}
+
+export interface ResumeProject {
+  id: string;
+  name: string;
+  tech: string;
+  link: string;
+  bullets: string[];
+}
+
+export interface ResumeEducation {
+  id: string;
+  degree: string;
+  school: string;
+  location: string;
+  start: string;
+  end: string;
+  detail: string;
+}
+
+/** A resume written in the builder. Every field is plain text. */
+export interface ResumeData {
+  name: string;
+  headline: string;
+  email: string;
+  phone: string;
+  location: string;
+  links: string[];
+  summary: string;
+  experience: ResumeEntry[];
+  projects: ResumeProject[];
+  education: ResumeEducation[];
+  skills: { id: string; label: string; items: string }[];
+  certifications: string[];
+  achievements: string[];
+}
+
+export const RESUME_TEMPLATES = ["classic", "modern", "compact", "executive"] as const;
+export type ResumeTemplate = (typeof RESUME_TEMPLATES)[number];

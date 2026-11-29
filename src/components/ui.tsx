@@ -9,21 +9,21 @@ type Variant = "primary" | "secondary" | "ghost" | "danger" | "soft";
 type Size = "sm" | "md" | "lg";
 
 const VARIANT: Record<Variant, string> = {
-  primary: "bg-accent text-white hover:bg-accent-hover shadow-[0_1px_0_rgb(255_255_255/0.15)_inset,0_1px_2px_rgb(0_0_0/0.1)] dark:text-[#0b0b0e]",
+  primary: "bg-accent text-[#fffefc] hover:bg-accent-hover shadow-[0_1px_2px_rgb(0_0_0/0.12)] dark:text-[#131211]",
   secondary: "bg-surface text-text border border-border hover:border-border-strong hover:bg-surface-2 shadow-card",
   ghost: "text-muted hover:text-text hover:bg-surface-2",
-  danger: "bg-bad text-white hover:opacity-90 dark:text-[#0b0b0e]",
-  soft: "bg-accent-soft text-accent-text hover:brightness-95 dark:hover:brightness-125",
+  danger: "bg-bad text-[#fffefc] hover:opacity-90 dark:text-[#131211]",
+  soft: "bg-accent-soft text-accent-text hover:brightness-[0.97] dark:hover:brightness-125",
 };
 const SIZE: Record<Size, string> = {
-  sm: "h-8 px-3 text-[13px] gap-1.5 rounded-lg",
-  md: "h-10 px-4 text-sm gap-2 rounded-[10px]",
-  lg: "h-12 px-5 text-[15px] gap-2 rounded-xl",
+  sm: "h-8 px-3 text-[13px] gap-1.5 rounded-md",
+  md: "h-10 px-4 text-sm gap-2 rounded-lg",
+  lg: "h-12 px-5 text-[15px] gap-2 rounded-lg",
 };
 
 export function buttonClass(variant: Variant = "secondary", size: Size = "md", className?: string) {
   return cn(
-    "inline-flex items-center justify-center font-medium whitespace-nowrap transition-[background,border,color,box-shadow,opacity] select-none disabled:opacity-50 disabled:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+    "inline-flex items-center justify-center font-medium whitespace-nowrap transition-[background,border,color,box-shadow,opacity,transform] duration-150 active:translate-y-px select-none disabled:opacity-50 disabled:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
     VARIANT[variant],
     SIZE[size],
     className,
@@ -62,7 +62,7 @@ export function ButtonLink({ variant, size, icon, children, className, ...rest }
 }
 
 export function Card({ className, ...rest }: ComponentProps<"div">) {
-  return <div className={cn("rounded-2xl border border-border bg-surface shadow-card", className)} {...rest} />;
+  return <div className={cn("rounded-xl border border-border bg-surface shadow-card", className)} {...rest} />;
 }
 
 export type Tone = "neutral" | "accent" | "good" | "warn" | "bad";
@@ -84,7 +84,7 @@ export function Badge({ tone = "neutral", className, dot, children }: { tone?: T
 }
 
 const field =
-  "w-full rounded-[10px] border border-border bg-surface px-3 text-sm text-text placeholder:text-faint shadow-card transition focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--ring)] disabled:opacity-60";
+  "w-full rounded-lg border border-border bg-surface px-3 text-sm text-text placeholder:text-faint shadow-card transition focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--ring)] disabled:opacity-60";
 
 export function Input({ className, ...rest }: ComponentProps<"input">) {
   return <input className={cn(field, "h-10", className)} {...rest} />;
@@ -95,7 +95,7 @@ export function Textarea({ className, ...rest }: ComponentProps<"textarea">) {
 }
 
 export function Select({ className, ...rest }: ComponentProps<"select">) {
-  return <select className={cn(field, "h-10 appearance-none bg-[length:16px] bg-[right_10px_center] bg-no-repeat pr-9", className)} style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238d8c96' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")" }} {...rest} />;
+  return <select className={cn(field, "h-10 appearance-none bg-[length:16px] bg-[right_10px_center] bg-no-repeat pr-9", className)} style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f887d' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")" }} {...rest} />;
 }
 
 export function Field({ label, hint, error, children, htmlFor, className }: { label: string; hint?: ReactNode; error?: string; children: ReactNode; htmlFor?: string; className?: string }) {
@@ -145,7 +145,7 @@ export function PageHeader({ title, description, actions, eyebrow }: { title: Re
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {eyebrow && <div className="mb-2 text-[13px] text-muted">{eyebrow}</div>}
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{title}</h1>
+        <h1 className="font-display text-[30px] leading-tight tracking-tight sm:text-[36px]">{title}</h1>
         {description && <p className="mt-1.5 max-w-2xl text-[15px] text-muted">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
@@ -192,9 +192,9 @@ export function ScoreRing({ value, max = 100, size = 64, label }: { value: numbe
 }
 
 export function Avatar({ name, className }: { name: string; className?: string }) {
-  const hue = [...name].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
+  const hue = [...name].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 40, 7) + 50;
   return (
-    <span className={cn("grid size-8 shrink-0 place-items-center rounded-full text-[12px] font-semibold text-white", className)} style={{ background: `oklch(0.58 0.13 ${hue})` }} aria-hidden>
+    <span className={cn("grid size-8 shrink-0 place-items-center rounded-full text-[12px] font-semibold text-white", className)} style={{ background: `oklch(0.5 0.045 ${hue})` }} aria-hidden>
       {name
         .split(/\s+/)
         .filter(Boolean)
@@ -212,7 +212,7 @@ export function Kbd({ children }: { children: ReactNode }) {
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3">
-      <h2 className="text-[13px] font-semibold tracking-wide text-muted uppercase">{children}</h2>
+      <h2 className="text-[12px] font-semibold tracking-[0.08em] text-muted uppercase">{children}</h2>
       {action}
     </div>
   );

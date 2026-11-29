@@ -86,7 +86,7 @@ async function submit(_: ApplyState, form: FormData): Promise<ApplyState> {
       await moveTo(app, "interview", who, { reason: "passed screening" });
     } else {
       // Never auto-reject: a person reviews anything below the mark or with a flag.
-      await moveTo(app, "review", who, { reason: result.injection.length ? "flagged for review" : "below screening mark", quiet: true });
+      await moveTo(app, "review", who, { reason: result.injection.length ? "flagged for review" : "below screening mark" });
     }
     revalidatePath("/dashboard");
     return { applicationId: app.id };

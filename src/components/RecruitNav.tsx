@@ -1,6 +1,6 @@
 "use client";
 
-import { Briefcase, ExternalLink, Inbox, LayoutDashboard, Users, UsersRound } from "lucide-react";
+import { Briefcase, ExternalLink, LayoutDashboard, Users, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "./ui";
@@ -12,7 +12,6 @@ export function RecruitNav({ admin }: { admin: boolean }) {
     { href: "/recruit/candidates", label: "Candidates", icon: Users },
     { href: "/recruit/jobs", label: "Jobs", icon: Briefcase },
     ...(admin ? [{ href: "/recruit/team", label: "Team", icon: UsersRound }] : []),
-    { href: "/recruit/outbox", label: "Outbox", icon: Inbox },
   ];
   return (
     <nav className="flex gap-1 overflow-x-auto px-3 pb-2 lg:flex-col lg:pb-0">

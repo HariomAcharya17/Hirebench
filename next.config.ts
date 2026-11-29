@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
   // Packages that load WebAssembly or native code at runtime stay outside the bundle.
-  serverExternalPackages: ["@electric-sql/pglite", "postgres", "pyodide", "quickjs-emscripten", "unpdf", "mammoth", "nodemailer"],
+  serverExternalPackages: ["@electric-sql/pglite", "postgres", "pyodide", "quickjs-emscripten", "unpdf", "mammoth"],
   // The code sandbox runs as its own Node process, so ship its files with the server build.
   outputFileTracingIncludes: {
     "/**": [

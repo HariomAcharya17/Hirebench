@@ -4,6 +4,7 @@ import { AIError, transcribe } from "@/lib/server/ai";
 import { getUser } from "@/lib/server/auth";
 import { vocabularyFor } from "@/lib/server/interview";
 import { ownedApplication } from "@/lib/server/interviewFlow";
+import { ownedPractice, practiceJob } from "@/lib/server/practice";
 import { rateLimit, RateLimitError } from "@/lib/server/ratelimit";
 import { isUuid } from "@/lib/text";
 
@@ -28,11 +29,25 @@ export async function POST(req: Request) {
   const form = await req.formData().catch(() => null);
   const audio = form?.get("audio");
   const interviewId = String(form?.get("interviewId") ?? "");
+  const practice = form?.get("kind") === "practice";
   if (!(audio instanceof Blob) || audio.size === 0) return Response.json({ error: "No recording received." }, { status: 400 });
   if (audio.size > MAX_AUDIO) return Response.json({ error: "Recording is too long. Keep answers under 3 minutes." }, { status: 413 });
   if (!/^audio\/|^video\/webm/.test(audio.type)) return Response.json({ error: "Unsupported recording format." }, { status: 415 });
 
   if (!isUuid(interviewId)) return Response.json({ error: "This interview isn't active." }, { status: 403 });
+
+  if (practice) {
+    const s = await ownedPractice(user.id, interviewId);
+    if (!s || s.status !== "active") return Response.json({ error: "This interview isn't active." }, { status: 403 });
+    try {
+      return Response.json({ text: await transcribe(audio, vocabularyFor(practiceJob(s), null)) });
+    } catch (e) {
+      if (e instanceof AIError) return Response.json({ error: e.message }, { status: e.status });
+      console.error(e);
+      return Response.json({ error: "Couldn't transcribe that recording." }, { status: 500 });
+    }
+  }
+
   const iv = await db.query.interviews.findFirst({ where: eq(schema.interviews.id, interviewId) });
   const owned = iv ? await ownedApplication(user.id, iv.applicationId) : null;
   if (!iv || !owned || iv.status !== "active") return Response.json({ error: "This interview isn't active." }, { status: 403 });

@@ -10,16 +10,21 @@ Evidence-based hiring. Candidates apply with a resume, take a structured AI inte
 - Instant resume feedback: matched skills, strengths quoted from the resume, and gaps.
 - Live AI interview with Ava, on a video-call style screen with an animated face: she has read your resume, asks about your projects, internships, skills and certifications and the role, corrects wrong answers respectfully and explains them instead of skipping ahead, and answers your own questions. Replies stream and are spoken sentence by sentence; your speech is captioned live and sent when you pause. Typing works too.
 - Coding round in JavaScript or Python, run against sample and hidden tests in a sandbox. Drafts save automatically.
-- Clear progress bar, timeline and email updates.
+- Clear progress bar and timeline. Every update appears in the app; there are no emails.
+
+**Free career tools**
+- Mock interview (`/practice`): a live voice or text practice interview with Ava for 15 roles (Full-Stack, Frontend, Backend, Java, Python, Mobile, AI/ML, Data Science, Data Analyst, Data Engineer, UI/UX, Product Manager, DevOps, QA, Cybersecurity) or any custom role, at intern to senior level. It can ask about your own resume. Ends with a scored report: strengths, what to work on, and per-question feedback with what a strong answer covers.
+- ATS resume checker (`/tools/ats`): scores a resume out of 100 against a role, an open job or a pasted job description. The score comes from 19 visible rule-based checks (contact, sections, keywords, quantified impact, writing, format), so it is repeatable and 100 is reachable. With AI on, it adds prioritised fixes, bullet rewrites and a suggested summary.
+- Resume builder (`/tools/resume`): four single-column, ATS-safe templates (Classic, Modern, Compact, Executive) with a live preview and real-text PDF download. Import an existing resume, improve bullets and the summary with AI, and check the ATS score in place. Saved to your account when signed in, otherwise in the browser.
+- Job search assistant: a chat on every public page that recommends open roles and explains the process.
 
 **For recruiters (admin console at `/recruit`)**
 - Overview: pipeline, candidates waiting for a decision, recent activity.
 - Candidates: filter by job, stage and flags, sort by score, blind review mode that hides names.
 - Candidate page: resume evidence, full interview transcript with per-answer scores and rubric, coding solutions with test results, integrity signals, private notes, timeline.
-- Move candidates between stages, reject with an internal reason, schedule the HR round (the candidate gets an email), score or override answers by hand.
+- Move candidates between stages, reject with an internal reason, schedule the HR round (shown on the candidate's application page), score or override answers by hand.
 - Jobs: create, edit, publish, close, duplicate and delete roles, and set pass marks, interview length and coding problems.
 - Team: add people, change roles and delete accounts (admins only).
-- Outbox: every email sent or saved.
 
 ## Loopholes closed
 
@@ -34,7 +39,6 @@ Evidence-based hiring. Candidates apply with a resume, take a structured AI inte
 | Auto-rejection by AI | Low scores go to team review, never straight to a rejection. |
 | Keys in the browser, open endpoints | All data access is on the server, with an ownership or role check on every action. No secrets in client code. |
 | Weak auth | scrypt password hashing, hashed session tokens in httpOnly cookies, login rate limits per account and per network. |
-| Email HTML injection | All email content is escaped. |
 
 A full write-up of the project is in `docs/CASE_STUDY.txt`.
 
@@ -44,7 +48,7 @@ A full write-up of the project is in `docs/CASE_STUDY.txt`.
 - Postgres with Drizzle ORM: PGlite (embedded) locally, Supabase or any Postgres in production
 - Groq (free tier) for AI: `gpt-oss-120b` with fallbacks, and Whisper for speech to text
 - QuickJS and Pyodide for the code sandbox
-- CodeMirror 6 editor, lucide icons, sonner toasts, zod validation, nodemailer
+- CodeMirror 6 editor, @react-pdf/renderer for resume PDFs, lucide icons, sonner toasts, zod validation
 
 ## Getting started
 
@@ -62,7 +66,6 @@ Open http://localhost:3000. Sign in with the admin account at `/login` to reach 
 Optional settings in `.env.local`:
 - `GROQ_API_KEY`: turns on AI screening, AI interviews and voice answers (free key from console.groq.com). Without it, screening uses skill matching only and interviews use a fixed question bank that recruiters score by hand.
 - `GROQ_CHAT_MODEL` (optional): model for Ava's live replies. Leave empty for the default fast model.
-- `SMTP_*`: sends emails. Without it, emails are saved to the Outbox page.
 
 ## Using Supabase
 

@@ -8,6 +8,20 @@
       "when": 1795854426236,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795929293712,
+      "tag": "0001_drop_outbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795933434062,
+      "tag": "0002_practice_and_resumes",
+      "breakpoints": true
     }
   ]
 }

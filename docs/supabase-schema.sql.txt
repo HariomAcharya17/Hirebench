@@ -17,7 +17,7 @@
 -- Supabase's public REST/GraphQL API (anon and authenticated keys) can read or
 -- write nothing. Never put the service_role key or DATABASE_URL in client code.
 --
--- Same schema as drizzle/0000_init.sql (generated from src/db/schema.ts).
+-- Same schema as the migrations in drizzle/ (generated from src/db/schema.ts).
 -- interview_turns.kind is one of: question, follow_up, clarify, aside.
 -- ============================================================================
 
@@ -127,17 +127,6 @@ CREATE TABLE IF NOT EXISTS "jobs" (
 	CONSTRAINT "jobs_slug_unique" UNIQUE("slug")
 );
 
-CREATE TABLE IF NOT EXISTS "outbox" (
-	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"to" text NOT NULL,
-	"subject" text NOT NULL,
-	"html" text NOT NULL,
-	"text" text NOT NULL,
-	"status" text NOT NULL,
-	"error" text,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL
-);
-
 CREATE TABLE IF NOT EXISTS "rate_limits" (
 	"key" text PRIMARY KEY NOT NULL,
 	"window_start" bigint NOT NULL,
@@ -229,6 +218,64 @@ CREATE INDEX IF NOT EXISTS "sessions_user_idx" ON "sessions" USING btree ("user_
 
 CREATE INDEX IF NOT EXISTS "submissions_round_idx" ON "submissions" USING btree ("round_id","problem_id");
 
+-- ── Mock interviews and the resume builder ──────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS "practice_sessions" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"role_key" text NOT NULL,
+	"role_title" text NOT NULL,
+	"level" text NOT NULL,
+	"skills" jsonb NOT NULL,
+	"focus" text NOT NULL,
+	"resume_text" text,
+	"status" text DEFAULT 'active' NOT NULL,
+	"mode" text NOT NULL,
+	"plan" jsonb NOT NULL,
+	"started_at" timestamp with time zone NOT NULL,
+	"deadline_at" timestamp with time zone NOT NULL,
+	"completed_at" timestamp with time zone,
+	"score" double precision,
+	"report" jsonb
+);
+
+CREATE TABLE IF NOT EXISTS "practice_turns" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"session_id" uuid NOT NULL,
+	"seq" integer NOT NULL,
+	"plan_index" integer NOT NULL,
+	"kind" text NOT NULL,
+	"question" text NOT NULL,
+	"answer" text,
+	"source" text,
+	"evaluation" jsonb,
+	"asked_at" timestamp with time zone NOT NULL,
+	"answered_at" timestamp with time zone
+);
+
+CREATE TABLE IF NOT EXISTS "resume_drafts" (
+	"user_id" uuid PRIMARY KEY NOT NULL,
+	"template" text DEFAULT 'classic' NOT NULL,
+	"data" jsonb NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+DO $$ BEGIN
+  ALTER TABLE "practice_sessions" ADD CONSTRAINT "practice_sessions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "practice_turns" ADD CONSTRAINT "practice_turns_session_id_practice_sessions_id_fk" FOREIGN KEY ("session_id") REFERENCES "public"."practice_sessions"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  ALTER TABLE "resume_drafts" ADD CONSTRAINT "resume_drafts_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+CREATE INDEX IF NOT EXISTS "practice_user_idx" ON "practice_sessions" USING btree ("user_id");
+
+CREATE UNIQUE INDEX IF NOT EXISTS "practice_turns_seq_uq" ON "practice_turns" USING btree ("session_id","seq");
+
 -- ── Lock down Supabase's public API ─────────────────────────────────────────
 
 ALTER TABLE "applications" ENABLE ROW LEVEL SECURITY;
@@ -237,13 +284,15 @@ ALTER TABLE "events" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "interview_turns" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "interviews" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "jobs" ENABLE ROW LEVEL SECURITY;
-ALTER TABLE "outbox" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "practice_sessions" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "practice_turns" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "rate_limits" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "resume_drafts" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "sessions" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "submissions" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "users" ENABLE ROW LEVEL SECURITY;
 
--- ── Mark the migration as applied so `npm run db:setup` won't re-run it ──────
+-- ── Mark the migrations as applied so `npm run db:setup` won't re-run them ───
 
 CREATE SCHEMA IF NOT EXISTS drizzle;
 CREATE TABLE IF NOT EXISTS drizzle."__drizzle_migrations" (
@@ -254,3 +303,9 @@ CREATE TABLE IF NOT EXISTS drizzle."__drizzle_migrations" (
 INSERT INTO drizzle."__drizzle_migrations" (hash, created_at)
 SELECT '7e029f5b5dd2ff1715692623ae21b0a564594fa9a8c62d5be4ea511d799e436a', 1795854426236
 WHERE NOT EXISTS (SELECT 1 FROM drizzle."__drizzle_migrations" WHERE created_at = 1795854426236);
+INSERT INTO drizzle."__drizzle_migrations" (hash, created_at)
+SELECT 'ac5be6d9804eb1e7fc5be732b252800fbed5bb834ab634e234a30150e7740b1c', 1795929293712
+WHERE NOT EXISTS (SELECT 1 FROM drizzle."__drizzle_migrations" WHERE created_at = 1795929293712);
+INSERT INTO drizzle."__drizzle_migrations" (hash, created_at)
+SELECT '682e1ca421afb8b83ba1e63e9e53295eaa212fedea51ffd373d39add8460575e', 1795933434062
+WHERE NOT EXISTS (SELECT 1 FROM drizzle."__drizzle_migrations" WHERE created_at = 1795933434062);
