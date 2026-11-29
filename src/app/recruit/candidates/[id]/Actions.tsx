@@ -90,9 +90,9 @@ export function CandidateActions({ applicationId, stage, moves, hasCoding, admin
           <div className="text-[14px] font-medium">{VERB[target] ?? STAGE_INFO[target].label}?</div>
           <p className="text-[12.5px] text-muted">
             {target === "rejected"
-              ? "The candidate gets a polite email. Your reason stays internal."
+              ? "The candidate sees a polite update on their application page. Your reason stays internal."
               : target === "interview" || target === "coding"
-                ? "The candidate is emailed an invitation. Any earlier attempt at this step is cleared."
+                ? "The candidate sees the invitation on their dashboard. Any earlier attempt at this step is cleared."
                 : "The candidate sees the update on their application page."}
           </p>
           <Textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={target === "rejected" ? "Reason (internal, recommended)" : "Note (optional, internal)"} maxLength={1000} />

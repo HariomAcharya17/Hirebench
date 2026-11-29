@@ -1,0 +1,47 @@
+HIREBENCH - DATABASE AND API KEYS CHECKLIST
+==========================================
+Put all values in .env.local (copy from .env.example). Never commit .env.local.
+
+
+1. DATABASE
+-----------
+Option A (default, nothing to install): PGlite
+  - Embedded Postgres, saved in ./data/pglite
+  - Leave DATABASE_URL empty
+  - PGLITE_DIR            optional, folder for PGlite data (default ./data/pglite)
+
+Option B (production / hosted): Supabase Postgres (any Postgres works)
+  - DATABASE_URL          REQUIRED for this option
+      Get it: Supabase > Project Settings > Database > Connection string
+      Use the transaction pooler (port 6543), for example:
+      postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres
+  - DATABASE_POOL_SIZE    optional, max connections (default 5)
+
+After setting the database, run:  npm run db:setup
+
+
+2. AI API KEY (Groq, free)
+--------------------------
+  - GROQ_API_KEY          recommended
+      Get it: https://console.groq.com/keys
+      Without it: screening uses skill matching only, and the interview uses a
+      fixed question bank that a recruiter scores by hand.
+  - GROQ_CHAT_MODEL       optional, model for Ava's live spoken replies (pick a fast one)
+  - GROQ_SMART_MODEL      optional
+  - GROQ_FAST_MODEL       optional
+  - GROQ_STT_MODEL        optional, speech-to-text model
+  (Leave the model values empty to use the built-in defaults.)
+
+
+3. APP SETTINGS (not API keys)
+------------------------------
+  - ADMIN_EMAIL           first recruiter account, created by npm run db:setup
+  - ADMIN_PASSWORD
+  - ADMIN_NAME            default "Hiring Admin"
+  - CODE_RUNNER_CONCURRENCY  optional, max parallel code sandboxes (default 2)
+
+
+MINIMUM TO RUN LOCALLY
+----------------------
+Nothing is strictly required. Best minimal setup:
+  GROQ_API_KEY, ADMIN_EMAIL, ADMIN_PASSWORD  (database = PGlite by default)

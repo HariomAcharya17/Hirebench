@@ -8,11 +8,11 @@ export const MODE_LABEL = { remote: "Remote", hybrid: "Hybrid", onsite: "On-site
 export const LEVEL_LABEL = { intern: "Internship", entry: "Entry level", mid: "Mid level", senior: "Senior", lead: "Lead" } as const;
 
 export function CompanyMark({ name, className = "size-12 text-base" }: { name: string; className?: string }) {
-  const hue = [...name].reduce((a, ch) => (a * 33 + ch.charCodeAt(0)) % 360, 11);
+  const hue = [...name].reduce((a, ch) => (a * 33 + ch.charCodeAt(0)) % 40, 11) + 50;
   return (
     <span
       className={cn("grid shrink-0 place-items-center rounded-lg border border-border font-bold", className)}
-      style={{ background: `linear-gradient(135deg, oklch(0.96 0.03 ${hue}), oklch(0.9 0.06 ${hue}))`, color: `oklch(0.38 0.13 ${hue})` }}
+      style={{ background: `oklch(0.93 0.018 ${hue})`, color: `oklch(0.38 0.05 ${hue})` }}
       aria-hidden
     >
       {name

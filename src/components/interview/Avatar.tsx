@@ -250,8 +250,8 @@ export function Avatar({ driver, className }: { driver: FaceDriver; className?: 
         {/* Shirt and blazer */}
         <path d="M20 520 C 30 418, 92 384, 160 368 L 200 420 L 240 368 C 308 384, 370 418, 380 520 Z" fill="url(#av-blazer)" />
         <path d="M160 368 L 200 440 L 240 368 L 226 364 L 200 400 L 174 364 Z" fill="#eef2f8" />
-        <path d="M160 368 L 186 470 L 150 480 L 128 392 Z" fill="#243150" />
-        <path d="M240 368 L 214 470 L 250 480 L 272 392 Z" fill="#243150" />
+        <path d="M160 368 L 186 470 L 150 480 L 128 392 Z" fill="#2f2c29" />
+        <path d="M240 368 L 214 470 L 250 480 L 272 392 Z" fill="#2f2c29" />
         <path d="M174 364 L 200 400 L 226 364" fill="none" stroke="#cfd8e6" strokeWidth="1.5" />
         <circle cx="282" cy="420" r="3" fill="#c9a24a" opacity="0.8" />
       </g>

@@ -58,12 +58,12 @@ export default async function ApplicationPage({ params, searchParams }: PageProp
 
       {isNew && app.stage === "interview" && (
         <Callout tone="good" icon={<PartyPopper />} title="Your resume passed screening" className="mt-4">
-          You&apos;re invited to the AI interview. Start whenever you&apos;re ready. We also sent you an email.
+          You&apos;re invited to the AI interview. Start whenever you&apos;re ready.
         </Callout>
       )}
       {isNew && app.stage === "review" && (
         <Callout tone="accent" icon={<CheckCircle2 />} title="Application received" className="mt-4">
-          A member of the hiring team will review your resume personally. We&apos;ll email you when there&apos;s an update.
+          A member of the hiring team will review your resume personally. Updates will appear here on this page.
         </Callout>
       )}
 

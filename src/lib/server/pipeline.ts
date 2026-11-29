@@ -3,7 +3,6 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Application, Job, Stage } from "@/db/schema";
 import { STAGE_INFO } from "@/lib/stages";
-import { sendMail } from "./mail";
 
 export async function logEvent(applicationId: string, type: string, message: string, visibility: "candidate" | "internal" = "candidate", actorId?: string) {
   await db.insert(schema.events).values({ applicationId, type, message, visibility, actorId: actorId ?? null });
@@ -45,23 +44,22 @@ export const ALLOWED_MOVES: Record<Stage, Stage[]> = {
   withdrawn: [],
 };
 
-interface StageMail {
+interface StageCandidate {
   name: string;
   email: string;
   job: Pick<Job, "title" | "company">;
   applicationId: string;
 }
 
-/** Moves an application, records it on the timeline and tells the candidate. */
-export async function moveTo(app: Pick<Application, "id" | "stage">, to: Stage, who: StageMail, opts: { actorId?: string; reason?: string; quiet?: boolean } = {}) {
+/** Moves an application and records it on the timeline. The candidate sees the update on their application page. */
+export async function moveTo(app: Pick<Application, "id" | "stage">, to: Stage, who: StageCandidate, opts: { actorId?: string; reason?: string } = {}) {
   await updateApplication(app.id, { stage: to });
   await logEvent(app.id, "stage", `${STAGE_INFO[app.stage].label} → ${STAGE_INFO[to].label}${opts.reason ? `: ${opts.reason}` : ""}`, "internal", opts.actorId);
   const candidateLine = CANDIDATE_LINE[to]?.(who.job);
   if (candidateLine) await logEvent(app.id, "update", candidateLine, "candidate", opts.actorId);
-  if (!opts.quiet) await notify(to, who);
 }
 
-const CANDIDATE_LINE: Partial<Record<Stage, (job: StageMail["job"]) => string>> = {
+const CANDIDATE_LINE: Partial<Record<Stage, (job: StageCandidate["job"]) => string>> = {
   interview: () => "You're invited to the AI interview.",
   coding: () => "You're invited to the coding round.",
   review: () => "Your application is with the hiring team for review.",
@@ -70,58 +68,3 @@ const CANDIDATE_LINE: Partial<Record<Stage, (job: StageMail["job"]) => string>> 
   hired: () => "Hired. Congratulations!",
   rejected: () => "The team decided not to move forward this time.",
 };
-
-async function notify(to: Stage, w: StageMail) {
-  const first = w.name.split(" ")[0] || "there";
-  const role = `${w.job.title} at ${w.job.company}`;
-  const path = `/applications/${w.applicationId}`;
-  const mails: Partial<Record<Stage, () => Promise<unknown>>> = {
-    interview: () =>
-      sendMail({
-        to: w.email,
-        subject: `Next step: your interview for ${role}`,
-        paragraphs: [
-          `Hi ${first},`,
-          `Thanks for applying for ${role}. Your resume matches what the team is looking for, so you're invited to a short AI interview.`,
-          "It takes about 25 minutes. Answer by voice or by typing, in a quiet place, in one sitting. Once you start, the timer keeps running.",
-        ],
-        action: { label: "Open your interview", path: `${path}/interview` },
-      }),
-    coding: () =>
-      sendMail({
-        to: w.email,
-        subject: `Next step: coding round for ${role}`,
-        paragraphs: [
-          `Hi ${first},`,
-          "Nice work in the interview. The next step is a timed coding round in your browser. You can use JavaScript or Python.",
-          "Your code runs against hidden tests, so focus on correct, efficient solutions. Drafts save automatically.",
-        ],
-        action: { label: "Open the coding round", path: `${path}/coding` },
-      }),
-    review: () =>
-      sendMail({
-        to: w.email,
-        subject: `Update on your application for ${role}`,
-        paragraphs: [`Hi ${first},`, "Thanks for completing every step. The hiring team is now reviewing your application and will get back to you."],
-        action: { label: "See your application", path },
-      }),
-    offer: () =>
-      sendMail({
-        to: w.email,
-        subject: `Good news about ${role}`,
-        paragraphs: [`Hi ${first},`, `${w.job.company} would like to make you an offer for ${w.job.title}. The team will contact you with the details.`],
-        action: { label: "See your application", path },
-      }),
-    rejected: () =>
-      sendMail({
-        to: w.email,
-        subject: `Your application for ${role}`,
-        paragraphs: [
-          `Hi ${first},`,
-          `Thank you for your time and interest in ${role}. After careful review, the team has decided not to move forward with your application this time.`,
-          "This isn't a judgment of your potential. We'd be glad to see you apply for future roles.",
-        ],
-      }),
-  };
-  await mails[to]?.();
-}

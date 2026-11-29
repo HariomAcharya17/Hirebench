@@ -14,8 +14,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0c1118" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f5f2" },
+    { media: "(prefers-color-scheme: dark)", color: "#131211" },
   ],
 };
 
@@ -30,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-dvh">
         {children}
-        <Toaster position="bottom-right" richColors closeButton toastOptions={{ className: "!rounded-xl !text-[13.5px]" }} />
+        <Toaster position="bottom-left" richColors closeButton toastOptions={{ className: "!rounded-xl !text-[13.5px]" }} />
       </body>
     </html>
   );

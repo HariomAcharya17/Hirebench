@@ -16,7 +16,7 @@ Stack: Next.js 16 (App Router, Server Actions, Route Handlers), React 19,
 TypeScript, Tailwind CSS 4, Postgres with Drizzle ORM (PGlite locally,
 Supabase in production), Groq for AI (LLM chat, structured JSON, Whisper),
 the browser Web Speech API for live voice, QuickJS and Pyodide (WebAssembly)
-for the code sandbox, CodeMirror 6, zod, nodemailer.
+for the code sandbox, CodeMirror 6, zod.
 
 
 2. THE PROBLEM
@@ -41,15 +41,14 @@ like talking to a real, fair, helpful senior interviewer.
 Candidate
   Search jobs > open a role > apply with PDF/Word/text resume > instant
   screening feedback (matched skills, strengths quoted from the resume, gaps)
-  > live AI interview > coding round > HR round > offer. A progress bar,
-  timeline and emails show every step.
+  > live AI interview > coding round > HR round > offer. A progress bar and
+  timeline show every step.
 
 Recruiter / admin (console at /recruit)
   Create and publish jobs, set pass marks, interview length and coding
   problems > review candidates (filters, sort by score, blind mode that hides
   names) > read transcripts, evidence and code > move stages, schedule HR,
-  override scores, add private notes > manage the team > see every email in
-  the outbox.
+  override scores, add private notes > manage the team.
 
 
 4. KEY FEATURES
@@ -196,7 +195,7 @@ Data (Postgres via Drizzle)
 - No auto-rejection: low scores go to team review.
 - Auth: scrypt password hashing, hashed session tokens in httpOnly cookies,
   rate limits per account and per network stored in the database.
-- Same-origin checks on streaming endpoints; all email content escaped.
+- Same-origin checks on streaming endpoints.
 - Supabase: Row Level Security on every table with no policies, so the
   public Supabase API can't touch data; the app connects server-side only.
 - Secrets live only in environment variables (.env.local is git-ignored;
@@ -250,7 +249,6 @@ just set DATABASE_URL and run npm run db:setup), then set DATABASE_URL.
 Keys to add later in .env.local (all empty in the repository):
   GROQ_API_KEY      AI screening, Ava's live conversation, Whisper fallback
   DATABASE_URL      Supabase / Postgres (empty = local embedded PGlite)
-  SMTP_*            real emails (empty = saved to the Outbox page)
   ADMIN_EMAIL / ADMIN_PASSWORD   first recruiter account
 
 

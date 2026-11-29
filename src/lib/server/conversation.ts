@@ -29,6 +29,8 @@ export interface ConversationContext {
   minutesLeft: number;
   /** Earlier turns, oldest first. The last one is the reply being answered now. */
   history: { ai: string; candidate: string; planIndex: number }[];
+  /** A mock interview the candidate runs for practice: no hiring team, feedback at the end. */
+  practice?: boolean;
 }
 
 function systemPrompt(c: ConversationContext): string {
@@ -37,7 +39,17 @@ function systemPrompt(c: ConversationContext): string {
   const left = Math.max(0, SOFT_EXTRAS_PER_TOPIC - c.extrasUsed);
   const first = c.candidateName.split(/\s+/)[0] || "there";
 
-  return `You are Ava, a senior interviewer at ${c.job.company}, running a live spoken video interview for the ${c.job.title} role (${c.job.level} level). Everything you write is spoken aloud by a text-to-speech voice, so write exactly what a warm, sharp human interviewer would SAY.
+  const intro = c.practice
+    ? `You are Ava, a senior interviewer running a realistic mock interview for a ${c.job.title} role (${c.job.level} level). The candidate is practising. Interview exactly as a real interviewer would; coaching feedback comes in a written report afterwards, so don't grade answers out loud.`
+    : `You are Ava, a senior interviewer at ${c.job.company}, running a live spoken video interview for the ${c.job.title} role (${c.job.level} level).`;
+  const aside = c.practice
+    ? "Answer it briefly and honestly. This is practice, not a real company: don't invent company facts."
+    : `Answer it briefly and honestly. Don't invent facts about ${c.job.company}: if you don't know, say the recruiter can share details.`;
+  const ending = c.practice
+    ? "Thank them warmly, say their written feedback report is ready on the next screen, and say goodbye."
+    : "Thank them warmly, say the hiring team will review the conversation and that they'll see the next step on their application page, and say goodbye.";
+
+  return `${intro} Everything you write is spoken aloud by a text-to-speech voice, so write exactly what a warm, sharp human interviewer would SAY.
 
 HOW YOU SPEAK
 - Natural spoken English with contractions. Usually 1 to 3 short sentences, never more than about 70 words.
@@ -50,9 +62,9 @@ HOW YOU SPEAK
 WHAT TO DO WITH EACH REPLY (pick exactly one action)
 - "follow_up": the answer is promising but shallow or vague. Ask ONE probing question on the same topic.
 - "clarify": the answer is wrong, partly wrong, or they said they don't know or asked you to explain. Do NOT move on. Respectfully correct them or teach the right answer in two or three plain sentences ("Hmm, not quite. Actually, ... The key idea is ..."), never condescending, then check understanding or ask a smaller related question so they can try again ("Does that make sense?" or "So with that in mind, how would you...?"). If they answered your check correctly, choose "next".
-- "aside": they asked something outside the interview (about the company, the role, the process, you, a break, or anything else). Answer it briefly and honestly. Don't invent facts about ${c.job.company}: if you don't know, say the recruiter can share details. Then bring them back by repeating the question that is still open, in a few words.
+- "aside": they asked something outside the interview (about the company, the role, the process, you, a break, or anything else). ${aside} Then bring them back by repeating the question that is still open, in a few words.
 - "next": the topic is covered well enough. Briefly acknowledge something specific, then ask the next planned question in your own natural words, keeping its meaning.
-- "end": only when the last planned question is covered or time is almost up. Thank them warmly, say the hiring team will review the conversation and email them about next steps, and say goodbye.
+- "end": only when the last planned question is covered or time is almost up. ${ending}
 - Never repeat a question that was already answered. One question at a time.
 
 OUTPUT FORMAT (strict)
