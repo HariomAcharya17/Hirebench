@@ -25,9 +25,20 @@ export interface FaceDriver {
   nodAt: number;
 }
 
+/** Interview language. Kept as a plain union so this file has no server imports. */
+export type VoiceLang = "en" | "hi";
+
 export const newDriver = (): FaceDriver => ({ state: "idle", text: "", index: 0, at: 0, cps: 15, hearing: 0, nodAt: 0 });
 
 // ── Speech out ───────────────────────────────────────────────────────
+
+const VOICE_PREFS_HI = [
+  /Swara.*(Natural|Online)/i,
+  /(Natural|Neural).*Hindi|Hindi.*(Natural|Neural)/i,
+  /Google हिन्दी|Google Hindi/i,
+  /Lekha|Kiyara|Aditi|Kalpana|Hemant/i,
+  /female/i,
+];
 
 const VOICE_PREFS = [
   /Ava.*(Natural|Online)/i,
@@ -42,18 +53,20 @@ const VOICE_PREFS = [
   /female/i,
 ];
 
-const MALE = /\b(Guy|Davis|Tony|Eric|Andrew|Brian|Christopher|Roger|Steffan|Ryan|Daniel|Fred|Alex|Aaron|Arthur|Prabhat|Ravi|Rishi|Thomas|Male)\b/i;
-let cached: SpeechSynthesisVoice | null = null;
+const MALE = /\b(Guy|Davis|Tony|Eric|Andrew|Brian|Christopher|Roger|Steffan|Ryan|Daniel|Fred|Alex|Aaron|Arthur|Prabhat|Ravi|Rishi|Thomas|Madhur|Hemant|Male)\b/i;
+const cached: Partial<Record<VoiceLang, SpeechSynthesisVoice | null>> = {};
 
-export function pickVoice(): SpeechSynthesisVoice | null {
+export function pickVoice(lang: VoiceLang = "en"): SpeechSynthesisVoice | null {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
-  if (cached) return cached;
-  const voices = window.speechSynthesis.getVoices().filter((v) => /^en[-_]/i.test(v.lang) && !MALE.test(v.name));
-  for (const re of VOICE_PREFS) {
+  if (cached[lang]) return cached[lang]!;
+  const all = window.speechSynthesis.getVoices().filter((v) => new RegExp(`^${lang}[-_]`, "i").test(v.lang));
+  // Prefer a female voice, but a male Hindi voice beats an English voice reading Hindi.
+  const voices = all.filter((v) => !MALE.test(v.name));
+  for (const re of lang === "hi" ? VOICE_PREFS_HI : VOICE_PREFS) {
     const v = voices.find((x) => re.test(x.name));
-    if (v) return (cached = v);
+    if (v) return (cached[lang] = v);
   }
-  return voices.find((v) => v.default) ?? voices[0] ?? null;
+  return voices.find((v) => v.default) ?? voices[0] ?? all[0] ?? null;
 }
 
 /** Voices load asynchronously in Chrome; call once early. */
@@ -61,7 +74,8 @@ export function warmVoices() {
   if (!ttsSupported()) return;
   window.speechSynthesis.getVoices();
   window.speechSynthesis.addEventListener?.("voiceschanged", () => {
-    cached = null;
+    delete cached.en;
+    delete cached.hi;
     pickVoice();
   });
 }
@@ -72,7 +86,8 @@ export const ttsSupported = () => typeof window !== "undefined" && "speechSynthe
 function takeSentences(buf: string, final: boolean): { out: string[]; rest: string } {
   const out: string[] = [];
   let rest = buf;
-  const re = /^([\s\S]+?[.!?…]+["')\]]?)(\s+|$)/;
+  // "।" is the Hindi full stop.
+  const re = /^([\s\S]+?[.!?…।]+["')\]]?)(\s+|$)/;
   for (;;) {
     const m = rest.match(re);
     // Only split when more text follows, unless the stream has ended.
@@ -106,7 +121,10 @@ export class Speaker {
   onSentence: (s: string) => void = () => {};
   onIdle: () => void = () => {};
 
-  constructor(private face: FaceDriver) {}
+  constructor(
+    private face: FaceDriver,
+    private lang: VoiceLang = "en",
+  ) {}
 
   get busy() {
     return this.pending > 0 || !this.streamDone;
@@ -161,7 +179,8 @@ export class Speaker {
   private say(sentence: string) {
     const gen = this.gen;
     this.pending++;
-    const cps = 14.5 * this.rate;
+    // Devanagari packs more sound per character than English letters.
+    const cps = (this.lang === "hi" ? 11 : 14.5) * this.rate;
     const finish = () => {
       if (gen !== this.gen) return;
       this.pending = Math.max(0, this.pending - 1);
@@ -181,8 +200,8 @@ export class Speaker {
     }
 
     const u = new SpeechSynthesisUtterance(sentence);
-    u.voice = pickVoice();
-    u.lang = u.voice?.lang ?? "en-US";
+    u.voice = pickVoice(this.lang);
+    u.lang = u.voice?.lang ?? (this.lang === "hi" ? "hi-IN" : "en-US");
     u.rate = this.rate;
     u.pitch = 1.02;
     let done = false;
@@ -247,6 +266,8 @@ function srCtor(): SRCtor | null {
 export const recognitionSupported = () => Boolean(srCtor());
 
 const FILLER_END = /\b(um+|uh+|so|and|but|because|like|the|a|an|or|with|to|of|is|i mean|you know)$/i;
+// \b doesn't work with Devanagari, so Hindi fillers are matched after a space or at the start.
+const FILLER_END_HI = /(^|\s)(उम्म?|अं+|तो|और|लेकिन|क्योंकि|मतलब|जैसे|कि|या|के|का|की|है|यानी)$/;
 
 /**
  * Listens continuously and calls `onTurn` with the full utterance once the
@@ -267,7 +288,10 @@ export class Listener {
   /** Extra wait after a pause before sending, in ms. */
   pauseMs = 1100;
 
-  constructor(private face: FaceDriver) {}
+  constructor(
+    private face: FaceDriver,
+    private lang: VoiceLang = "en",
+  ) {}
 
   get listening() {
     return this.wanted;
@@ -291,7 +315,7 @@ export class Listener {
 
   private spawn(Ctor: SRCtor) {
     const rec = new Ctor();
-    const lang = typeof navigator !== "undefined" && /^en-(IN|GB|AU|CA|US)/i.test(navigator.language) ? navigator.language : "en-US";
+    const lang = this.lang === "hi" ? "hi-IN" : typeof navigator !== "undefined" && /^en-(IN|GB|AU|CA|US)/i.test(navigator.language) ? navigator.language : "en-US";
     rec.lang = lang;
     rec.continuous = true;
     rec.interimResults = true;
@@ -349,7 +373,7 @@ export class Listener {
     if (!t) return;
     const words = t.split(" ").length;
     // Unfinished-sounding endings and very short replies get more time.
-    const wait = FILLER_END.test(t) ? this.pauseMs + 1300 : words < 3 ? this.pauseMs + 700 : this.interim ? this.pauseMs + 250 : this.pauseMs;
+    const wait = FILLER_END.test(t) || FILLER_END_HI.test(t) ? this.pauseMs + 1300 : words < 3 ? this.pauseMs + 700 : this.interim ? this.pauseMs + 250 : this.pauseMs;
     this.silence = setTimeout(() => this.finishTurn(), wait);
   }
 

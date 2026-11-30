@@ -10,6 +10,7 @@ import type {
   TurnEvaluation,
   IntegrityLog,
 } from "@/lib/types";
+import { INTERVIEW_LANGUAGES } from "@/lib/languages";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
@@ -128,6 +129,8 @@ export const interviews = pgTable("interviews", {
     .references(() => applications.id, { onDelete: "cascade" }),
   status: text("status", { enum: INTERVIEW_STATUS }).notNull().default("active"),
   mode: text("mode", { enum: ["ai", "bank"] }).notNull(),
+  // Language the candidate chose for the conversation.
+  language: text("language", { enum: INTERVIEW_LANGUAGES }).notNull().default("en"),
   // The plan holds the rubric for each question. It never leaves the server.
   plan: jsonb("plan").$type<InterviewPlanItem[]>().notNull(),
   cursor: integer("cursor").notNull().default(0),

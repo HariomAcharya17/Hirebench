@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { beginInterview } from "@/app/actions/interview";
 import { Button, Callout, Card, cn } from "@/components/ui";
+import { INTERVIEW_LANGUAGES, type InterviewLanguage, LANGUAGE_LABELS } from "@/lib/languages";
 
 export function Lobby({ applicationId, job }: { applicationId: string; job: { title: string; company: string; questions: number; minutes: number } }) {
   const router = useRouter();
@@ -12,6 +13,7 @@ export function Lobby({ applicationId, job }: { applicationId: string; job: { ti
   const [error, setError] = useState<string | null>(null);
   const [mic, setMic] = useState<"idle" | "testing" | "ok" | "denied">("idle");
   const [level, setLevel] = useState(0);
+  const [language, setLanguage] = useState<InterviewLanguage>("en");
   const stopRef = useRef<() => void>(() => {});
 
   useEffect(() => () => stopRef.current(), []);
@@ -49,7 +51,7 @@ export function Lobby({ applicationId, job }: { applicationId: string; job: { ti
     start(async () => {
       setError(null);
       stopRef.current();
-      const r = await beginInterview(applicationId);
+      const r = await beginInterview(applicationId, language);
       if (!r.ok) setError(r.error);
       else router.refresh();
     });
@@ -75,6 +77,27 @@ export function Lobby({ applicationId, job }: { applicationId: string; job: { ti
             <p className="pt-1.5 text-[14px] leading-relaxed">{r.text}</p>
           </div>
         ))}
+      </Card>
+
+      <Card className="mt-4 flex flex-wrap items-center gap-4 p-4">
+        <div className="flex-1">
+          <div className="text-[14px] font-medium">Interview language</div>
+          <div className="text-[13px] text-muted">Ava will ask and listen in this language. In Hindi you can mix in English (Hinglish) anytime.</div>
+        </div>
+        <div role="radiogroup" aria-label="Interview language" className="flex rounded-full bg-surface-3 p-1">
+          {INTERVIEW_LANGUAGES.map((l) => (
+            <button
+              key={l}
+              type="button"
+              role="radio"
+              aria-checked={language === l}
+              onClick={() => setLanguage(l)}
+              className={cn("rounded-full px-4 py-1.5 text-[13.5px] font-medium transition", language === l ? "bg-accent text-[#fffefc] shadow-sm dark:text-[#131211]" : "text-muted hover:text-text")}
+            >
+              {LANGUAGE_LABELS[l].native}
+            </button>
+          ))}
+        </div>
       </Card>
 
       <Card className="mt-4 flex flex-wrap items-center gap-4 p-4">

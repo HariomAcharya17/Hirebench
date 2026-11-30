@@ -53,7 +53,7 @@ export async function POST(req: Request) {
   if (!iv || !owned || iv.status !== "active") return Response.json({ error: "This interview isn't active." }, { status: 403 });
 
   try {
-    const text = await transcribe(audio, vocabularyFor(owned.job, owned.app.resumeProfile ?? null));
+    const text = await transcribe(audio, vocabularyFor(owned.job, owned.app.resumeProfile ?? null), iv.language);
     return Response.json({ text });
   } catch (e) {
     if (e instanceof AIError) return Response.json({ error: e.message }, { status: e.status });
