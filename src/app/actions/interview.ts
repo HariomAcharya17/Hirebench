@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { assertUser, AuthError } from "@/lib/server/auth";
+import { INTERVIEW_LANGUAGES } from "@/lib/languages";
 import { AIError } from "@/lib/server/ai";
 import { recordInterviewIntegrity, startInterview, viewOf, type InterviewView } from "@/lib/server/interviewFlow";
 import { rateLimit, RateLimitError } from "@/lib/server/ratelimit";
@@ -16,11 +17,11 @@ function fail(e: unknown): { ok: false; error: string } {
   return { ok: false, error: "Something went wrong. Please try again." };
 }
 
-export async function beginInterview(applicationId: string): Promise<Result<InterviewView>> {
+export async function beginInterview(applicationId: string, language: string = "en"): Promise<Result<InterviewView>> {
   try {
     const user = await assertUser();
     await rateLimit(`iv-start:${user.id}`, 10, 3600);
-    const iv = await startInterview(z.string().uuid().parse(applicationId), user);
+    const iv = await startInterview(z.string().uuid().parse(applicationId), user, z.enum(INTERVIEW_LANGUAGES).catch("en").parse(language));
     revalidatePath(`/applications/${applicationId}`);
     return { ok: true, data: await viewOf(iv) };
   } catch (e) {

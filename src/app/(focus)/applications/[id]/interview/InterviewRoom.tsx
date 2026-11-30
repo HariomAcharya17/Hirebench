@@ -9,6 +9,7 @@ import { Avatar } from "@/components/interview/Avatar";
 import { Listener, newDriver, recognitionSupported, Speaker, ttsSupported, warmVoices } from "@/components/interview/voice";
 import { LogoMark } from "@/components/Logo";
 import { cn } from "@/components/ui";
+import type { InterviewLanguage } from "@/lib/languages";
 import type { InterviewView } from "@/lib/server/interviewFlow";
 
 const MAX = 4000;
@@ -28,6 +29,7 @@ export function InterviewRoom({
   candidate,
   practice = false,
   headerAction,
+  language = "en",
 }: {
   applicationId?: string;
   interviewId: string;
@@ -39,6 +41,8 @@ export function InterviewRoom({
   practice?: boolean;
   /** Extra control in the top bar, such as ending a mock interview early. */
   headerAction?: ReactNode;
+  /** Language Ava speaks and listens in. */
+  language?: InterviewLanguage;
 }) {
   const router = useRouter();
   const [view, setView] = useState(initial);
@@ -165,7 +169,7 @@ export function InterviewRoom({
 
   useEffect(() => {
     warmVoices();
-    const sp = new Speaker(driver);
+    const sp = new Speaker(driver, language);
     sp.onSentence = (s) => setCaption(s);
     sp.onIdle = () => {
       setCaption("");
@@ -178,7 +182,7 @@ export function InterviewRoom({
       listen();
     };
     speaker.current = sp;
-    const l = new Listener(driver);
+    const l = new Listener(driver, language);
     l.onUpdate = (t) => setLive(t);
     l.onTurn = (t) => void submit(t, "voice");
     l.onError = (kind) => {
@@ -193,7 +197,7 @@ export function InterviewRoom({
       sp.cancel();
       l.stop();
     };
-  }, [driver, listen, router, submit]);
+  }, [driver, language, listen, router, submit]);
 
   useEffect(() => {
     if (speaker.current) speaker.current.muted = muted;
@@ -430,16 +434,21 @@ export function InterviewRoom({
                 </Ctl>
               )
             )}
-            {phase === "speaking" && (
-              <button type="button" onClick={interrupt} className="inline-flex h-11 items-center gap-2 rounded-full bg-white/10 px-4 text-[13px] font-medium hover:bg-white/15" title="Interrupt (Space)">
-                <Hand className="size-4" /> Interrupt
-              </button>
-            )}
-            {phase === "listening" && live && (
-              <button type="button" onClick={() => listener.current?.finishTurn()} className="inline-flex h-11 items-center gap-2 rounded-full bg-[#a85a32] px-4 text-[13px] font-medium text-white hover:bg-[#b9683e]" title="Send now (Space)">
-                <Send className="size-4" /> Done speaking
-              </button>
-            )}
+            {/* One fixed-size slot, always present: if these buttons came and went, the bar could
+                wrap onto a second line and shrink the stage, which made Ava appear to zoom. */}
+            <div className="flex min-w-36 justify-center">
+              {phase === "speaking" ? (
+                <button type="button" onClick={interrupt} className="inline-flex h-11 items-center gap-2 rounded-full bg-white/10 px-4 text-[13px] font-medium hover:bg-white/15" title="Interrupt (Space)">
+                  <Hand className="size-4" /> Interrupt
+                </button>
+              ) : phase === "listening" && live ? (
+                <button type="button" onClick={() => listener.current?.finishTurn()} className="inline-flex h-11 items-center gap-2 rounded-full bg-[#a85a32] px-4 text-[13px] font-medium text-white hover:bg-[#b9683e]" title="Send now (Space)">
+                  <Send className="size-4" /> Done speaking
+                </button>
+              ) : (
+                <span aria-hidden className="h-11" />
+              )}
+            </div>
             <Ctl onClick={() => setMuted((m) => !m)} active={!muted} label={muted ? "Unmute Ava" : "Mute Ava"} disabled={!ttsSupported()}>
               {muted ? <VolumeX /> : <Volume2 />}
             </Ctl>

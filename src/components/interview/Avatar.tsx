@@ -26,10 +26,36 @@ const V: Record<string, Viseme> = {
   wq: { open: 0.3, wide: 0.1 },
 };
 
+// Devanagari: vowel letters and vowel signs (matras) map to mouth shapes; a consonant
+// with no sign after it carries the inherent "a" sound.
+const DEVA_A = /[अआा]/;
+const DEVA_E = /[एऐेै]/;
+const DEVA_I = /[इईिी]/;
+const DEVA_O = /[ओऔोौ]/;
+const DEVA_U = /[उऊुू]/;
+const DEVA_LIPS = /[मबभपफ]/;
+const DEVA_CONSONANT = /[\u0915-\u0939\u0958-\u095F]/;
+const DEVA_SIGN = /[\u093E-\u094D\u0901-\u0903]/;
+
+function devanagariViseme(ch: string, next: string): Viseme | null {
+  if (DEVA_A.test(ch)) return V.a!;
+  if (DEVA_E.test(ch)) return V.e!;
+  if (DEVA_I.test(ch)) return V.i!;
+  if (DEVA_O.test(ch)) return V.o!;
+  if (DEVA_U.test(ch)) return V.u!;
+  if (DEVA_LIPS.test(ch)) return V.mbp!;
+  if (ch === "व") return V.wq!;
+  if (DEVA_CONSONANT.test(ch)) return DEVA_SIGN.test(next) ? V.cons! : { open: 0.7, wide: 0.6 };
+  if (/[\u0900-\u097F]/.test(ch)) return V.cons!;
+  return null;
+}
+
 function visemeFor(text: string, i: number): Viseme {
   const ch = text[i]?.toLowerCase() ?? " ";
   const next = text[i + 1]?.toLowerCase() ?? "";
-  if (/[ ,.!?;:—-]/.test(ch)) return V.rest!;
+  if (/[ ,.!?;:—।-]/.test(ch)) return V.rest!;
+  const deva = devanagariViseme(ch, next);
+  if (deva) return deva;
   if ("a".includes(ch)) return V.a!;
   if ("e".includes(ch)) return V.e!;
   if ("iy".includes(ch)) return V.i!;
@@ -47,8 +73,8 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 function mouthPaths(open: number, wide: number, smile: number) {
   const w = 19 + wide * 9; // half width
   const o = open * 15; // opening
-  const c = -smile * 3.2; // corner lift
-  const upperOuter = `M ${-w} ${c} C ${-w * 0.55} ${-7 + c * 0.3}, -6 ${-8.5}, 0 ${-5.2} C 6 ${-8.5}, ${w * 0.55} ${-7 + c * 0.3}, ${w} ${c}`;
+  const c = -smile * 6; // corner lift
+  const upperOuter = `M ${-w} ${c} C ${-w * 0.55} ${-5 + c * 0.3}, -6 ${-6.8}, 0 ${-4} C 6 ${-6.8}, ${w * 0.55} ${-5 + c * 0.3}, ${w} ${c}`;
   const upperInner = `C ${w * 0.5} ${0.8 + o * 0.08}, ${-w * 0.5} ${0.8 + o * 0.08}, ${-w} ${c} Z`;
   const lowerInnerY = 0.9 + o;
   const lower = `M ${-w} ${c} C ${-w * 0.5} ${lowerInnerY}, ${w * 0.5} ${lowerInnerY}, ${w} ${c} C ${w * 0.62} ${lowerInnerY + 8.5}, ${-w * 0.62} ${lowerInnerY + 8.5}, ${-w} ${c} Z`;
@@ -56,8 +82,11 @@ function mouthPaths(open: number, wide: number, smile: number) {
   return { upper: `${upperOuter} ${upperInner}`, lower, inner };
 }
 
+const REST_MOUTH = mouthPaths(0, 0.5, 0.6);
+
 export function Avatar({ driver, className }: { driver: FaceDriver; className?: string }) {
   const head = useRef<SVGGElement>(null);
+  const headBack = useRef<SVGGElement>(null);
   const body = useRef<SVGGElement>(null);
   const brows = useRef<SVGGElement>(null);
   const irisL = useRef<SVGGElement>(null);
@@ -156,7 +185,9 @@ export function Avatar({ driver, className }: { driver: FaceDriver; className?: 
       const rot = Math.sin(s * 0.53) * 1.6 + Math.sin(s * 1.31) * 0.6 + (d.state === "listening" ? 2.2 : 0) + (d.state === "thinking" ? -1.8 : 0);
       const tx = Math.sin(s * 0.41) * 2.2;
       const ty = Math.sin(s * 0.77) * 1.2 + (d.state === "speaking" ? Math.sin(s * 5.1) * m.open * 0.8 : 0);
-      head.current?.setAttribute("transform", `translate(${tx.toFixed(2)} ${ty.toFixed(2)}) rotate(${rot.toFixed(2)} 200 330) rotate(${nodAngle.toFixed(2)} 200 260)`);
+      const headT = `translate(${tx.toFixed(2)} ${ty.toFixed(2)}) rotate(${rot.toFixed(2)} 200 330) rotate(${nodAngle.toFixed(2)} 200 260)`;
+      head.current?.setAttribute("transform", headT);
+      headBack.current?.setAttribute("transform", headT);
       body.current?.setAttribute("transform", `translate(${(tx * 0.3).toFixed(2)} ${(Math.sin(s * 1.7) * 1.4).toFixed(2)})`);
       glow.current?.setAttribute("opacity", (d.state === "speaking" ? 0.5 : d.state === "listening" ? 0.25 + d.hearing * 0.3 : 0.15).toFixed(2));
 
@@ -169,160 +200,176 @@ export function Avatar({ driver, className }: { driver: FaceDriver; className?: 
   return (
     <svg viewBox="0 0 400 480" preserveAspectRatio="xMidYMax meet" overflow="visible" className={className} role="img" aria-label="Ava, your interviewer">
       <defs>
-        <radialGradient id="av-bg" cx="50%" cy="35%" r="80%">
-          <stop offset="0" stopColor="#3b4a63" />
-          <stop offset="1" stopColor="#141a26" />
+        <radialGradient id="av-bg" cx="50%" cy="30%" r="85%">
+          <stop offset="0" stopColor="#4d4038" />
+          <stop offset="0.6" stopColor="#2c2521" />
+          <stop offset="1" stopColor="#1b1715" />
         </radialGradient>
-        <radialGradient id="av-skin" cx="42%" cy="38%" r="70%">
-          <stop offset="0" stopColor="#f3cdb0" />
-          <stop offset="0.55" stopColor="#e4ae8b" />
-          <stop offset="1" stopColor="#c48765" />
+        <radialGradient id="av-skin" cx="44%" cy="36%" r="72%">
+          <stop offset="0" stopColor="#f1c7a3" />
+          <stop offset="0.55" stopColor="#dfa47e" />
+          <stop offset="1" stopColor="#bd7f5b" />
         </radialGradient>
         <linearGradient id="av-neck" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#b97a59" />
-          <stop offset="0.5" stopColor="#d79d7b" />
+          <stop offset="0" stopColor="#b8774f" />
+          <stop offset="0.45" stopColor="#d99c76" />
+          <stop offset="1" stopColor="#e2aa85" />
         </linearGradient>
         <linearGradient id="av-hair" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#3a2519" />
-          <stop offset="0.6" stopColor="#21140d" />
-          <stop offset="1" stopColor="#120a06" />
+          <stop offset="0" stopColor="#3b261a" />
+          <stop offset="0.55" stopColor="#22150e" />
+          <stop offset="1" stopColor="#140c08" />
+        </linearGradient>
+        <linearGradient id="av-hair-back" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#24170f" />
+          <stop offset="1" stopColor="#0f0906" />
         </linearGradient>
         <linearGradient id="av-hair-shine" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#6b4630" stopOpacity="0" />
-          <stop offset="0.5" stopColor="#8a5c40" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#6b4630" stopOpacity="0" />
+          <stop offset="0" stopColor="#8a5a3c" stopOpacity="0" />
+          <stop offset="0.5" stopColor="#a8714d" stopOpacity="0.6" />
+          <stop offset="1" stopColor="#8a5a3c" stopOpacity="0" />
         </linearGradient>
         <linearGradient id="av-blazer" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#2c3a57" />
-          <stop offset="1" stopColor="#151d2e" />
+          <stop offset="0" stopColor="#34465a" />
+          <stop offset="1" stopColor="#1b2633" />
         </linearGradient>
-        <radialGradient id="av-iris" cx="45%" cy="40%" r="60%">
-          <stop offset="0" stopColor="#8a5a34" />
-          <stop offset="0.7" stopColor="#4a2e17" />
-          <stop offset="1" stopColor="#21140a" />
+        <linearGradient id="av-top" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#f6efe6" />
+          <stop offset="1" stopColor="#ddd3c6" />
+        </linearGradient>
+        <radialGradient id="av-iris" cx="45%" cy="38%" r="62%">
+          <stop offset="0" stopColor="#9a6a3e" />
+          <stop offset="0.65" stopColor="#4f3019" />
+          <stop offset="1" stopColor="#1f130a" />
         </radialGradient>
         <radialGradient id="av-cheek" cx="50%" cy="50%" r="50%">
-          <stop offset="0" stopColor="#e0806a" stopOpacity="0.35" />
-          <stop offset="1" stopColor="#e0806a" stopOpacity="0" />
+          <stop offset="0" stopColor="#e07a66" stopOpacity="0.32" />
+          <stop offset="1" stopColor="#e07a66" stopOpacity="0" />
         </radialGradient>
-        <radialGradient id="av-light" cx="35%" cy="30%" r="60%">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.22" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        <radialGradient id="av-light" cx="36%" cy="28%" r="62%">
+          <stop offset="0" stopColor="#fff4e8" stopOpacity="0.24" />
+          <stop offset="1" stopColor="#fff4e8" stopOpacity="0" />
         </radialGradient>
         <linearGradient id="av-lip" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#b8555a" />
-          <stop offset="1" stopColor="#9a3f45" />
+          <stop offset="0" stopColor="#c7625f" />
+          <stop offset="1" stopColor="#a6474b" />
         </linearGradient>
         <filter id="av-blur" x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="18" />
         </filter>
         <filter id="av-soft" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="2.2" />
+          <feGaussianBlur stdDeviation="2.4" />
         </filter>
         <clipPath id="av-eyeL">
-          <path d="M152 222 C 160 210, 182 209, 190 221 C 182 230, 160 231, 152 222 Z" />
+          <path d="M149 224 C 158 210, 184 208, 195 222 C 185 232, 160 234, 149 224 Z" />
         </clipPath>
         <clipPath id="av-eyeR">
-          <path d="M210 221 C 218 209, 240 210, 248 222 C 240 231, 218 230, 210 221 Z" />
+          <path d="M205 222 C 216 208, 242 210, 251 224 C 240 234, 215 232, 205 222 Z" />
         </clipPath>
         <clipPath id="av-mouth">
           <path ref={inner} d="M -18 0 C -9 1, 9 1, 18 0 C 9 1, -9 1, -18 0 Z" />
         </clipPath>
       </defs>
 
-      {/* Office background, out of focus */}
-      <rect x="-1200" y="-600" width="2800" height="1600" fill="#1a2232" />
+      {/* Warm office background, out of focus */}
+      <rect x="-1200" y="-600" width="2800" height="1600" fill="#1b1715" />
       <rect x="-200" y="-100" width="800" height="680" fill="url(#av-bg)" />
-      <g filter="url(#av-blur)" opacity="0.7">
-        <rect x="18" y="40" width="110" height="190" rx="8" fill="#6f87ad" opacity="0.55" />
-        <rect x="290" y="30" width="90" height="140" rx="8" fill="#8fa6c9" opacity="0.4" />
-        <circle cx="330" cy="260" r="40" fill="#d9b98a" opacity="0.35" />
-        <circle cx="60" cy="330" r="30" fill="#4f7a5a" opacity="0.5" />
+      <g filter="url(#av-blur)" opacity="0.75">
+        <rect x="10" y="30" width="120" height="210" rx="10" fill="#f0cf9c" opacity="0.28" />
+        <rect x="296" y="60" width="86" height="120" rx="8" fill="#8c7a68" opacity="0.4" />
+        <circle cx="342" cy="250" r="34" fill="#f2c27f" opacity="0.3" />
+        <ellipse cx="56" cy="340" rx="40" ry="60" fill="#46624a" opacity="0.55" />
       </g>
-      <circle ref={glow} cx="200" cy="230" r="150" fill="#7c9cff" opacity="0.15" filter="url(#av-blur)" />
+      <circle ref={glow} cx="200" cy="230" r="150" fill="#dc9066" opacity="0.15" filter="url(#av-blur)" />
+
+      {/* Long hair behind the neck and shoulders; moves with the head */}
+      <g ref={headBack}>
+        <path d="M200 74 C 126 74, 94 136, 98 214 C 100 280, 84 330, 94 382 C 102 414, 150 416, 172 402 L 228 402 C 250 416, 298 414, 306 382 C 316 330, 300 280, 302 214 C 306 136, 274 74, 200 74 Z" fill="url(#av-hair-back)" />
+      </g>
 
       <g ref={body}>
-        {/* Hair falling behind the shoulders */}
-        <path d="M112 200 C 100 300, 108 360, 128 400 L 272 400 C 292 360, 300 300, 288 200 Z" fill="url(#av-hair)" />
-        {/* Neck */}
-        <path d="M172 300 C 172 330, 168 352, 160 372 L 200 412 L 240 372 C 232 352, 228 330, 228 300 Z" fill="url(#av-neck)" />
-        <path d="M172 318 C 186 334, 214 334, 228 318 L 228 300 L 172 300 Z" fill="#a8694b" opacity="0.45" filter="url(#av-soft)" />
-        {/* Shirt and blazer */}
-        <path d="M20 520 C 30 418, 92 384, 160 368 L 200 420 L 240 368 C 308 384, 370 418, 380 520 Z" fill="url(#av-blazer)" />
-        <path d="M160 368 L 200 440 L 240 368 L 226 364 L 200 400 L 174 364 Z" fill="#eef2f8" />
-        <path d="M160 368 L 186 470 L 150 480 L 128 392 Z" fill="#2f2c29" />
-        <path d="M240 368 L 214 470 L 250 480 L 272 392 Z" fill="#2f2c29" />
-        <path d="M174 364 L 200 400 L 226 364" fill="none" stroke="#cfd8e6" strokeWidth="1.5" />
-        <circle cx="282" cy="420" r="3" fill="#c9a24a" opacity="0.8" />
+        {/* Neck and collarbone */}
+        <path d="M176 292 C 176 324, 172 346, 162 366 C 178 394, 222 394, 238 366 C 228 346, 224 324, 224 292 Z" fill="url(#av-neck)" />
+        <path d="M176 308 C 188 326, 212 326, 224 308 L 224 292 L 176 292 Z" fill="#9c5f40" opacity="0.5" filter="url(#av-soft)" />
+        {/* Top with a soft scoop neck */}
+        <path d="M132 380 C 150 372, 156 368, 162 366 C 178 396, 222 396, 238 366 C 244 368, 250 372, 268 380 L 276 500 L 124 500 Z" fill="url(#av-top)" />
+        {/* Fine gold chain */}
+        <path d="M170 372 C 182 394, 218 394, 230 372" fill="none" stroke="#d9b56c" strokeWidth="1.3" opacity="0.9" />
+        <circle cx="200" cy="389.5" r="2.6" fill="#e6c27a" />
+        {/* Blazer */}
+        <path d="M18 520 C 26 424, 86 386, 152 368 C 156 410, 168 452, 186 520 Z" fill="url(#av-blazer)" />
+        <path d="M382 520 C 374 424, 314 386, 248 368 C 244 410, 232 452, 214 520 Z" fill="url(#av-blazer)" />
+        {/* Lapels */}
+        <path d="M152 368 C 146 378, 138 390, 134 402 L 156 428 L 146 440 L 186 520 C 168 452, 156 410, 152 368 Z" fill="#283646" />
+        <path d="M248 368 C 254 378, 262 390, 266 402 L 244 428 L 254 440 L 214 520 C 232 452, 244 410, 248 368 Z" fill="#283646" />
+        <path d="M152 368 C 156 410, 168 452, 186 520" fill="none" stroke="#4b6078" strokeWidth="1.2" opacity="0.7" />
+        <path d="M248 368 C 244 410, 232 452, 214 520" fill="none" stroke="#4b6078" strokeWidth="1.2" opacity="0.7" />
       </g>
 
       <g ref={head}>
-        {/* Back hair volume */}
-        <path d="M118 210 C 104 120, 160 72, 206 74 C 262 76, 304 122, 286 214 C 282 240, 276 262, 272 280 L 128 280 C 124 262, 120 240, 118 210 Z" fill="url(#av-hair)" />
-        {/* Ears */}
-        <ellipse cx="124" cy="232" rx="11" ry="19" fill="#d29a77" />
-        <ellipse cx="276" cy="232" rx="11" ry="19" fill="#d29a77" />
-        <circle cx="124" cy="252" r="2.6" fill="#e8d6a8" />
-        <circle cx="276" cy="252" r="2.6" fill="#e8d6a8" />
         {/* Face */}
-        <path d="M200 112 C 248 112, 278 150, 278 206 C 278 262, 252 310, 200 322 C 148 310, 122 262, 122 206 C 122 150, 152 112, 200 112 Z" fill="url(#av-skin)" />
+        <path d="M200 116 C 246 116, 272 152, 272 206 C 272 258, 248 302, 200 318 C 152 302, 128 258, 128 206 C 128 152, 154 116, 200 116 Z" fill="url(#av-skin)" />
         {/* Jaw and cheek shading */}
-        <path d="M128 240 C 140 290, 170 316, 200 322 C 230 316, 260 290, 272 240 C 262 284, 236 306, 200 310 C 164 306, 138 284, 128 240 Z" fill="#b5785a" opacity="0.35" filter="url(#av-soft)" />
-        <ellipse cx="160" cy="262" rx="22" ry="14" fill="url(#av-cheek)" />
-        <ellipse cx="240" cy="262" rx="22" ry="14" fill="url(#av-cheek)" />
+        <path d="M132 238 C 144 286, 172 312, 200 318 C 228 312, 256 286, 268 238 C 258 280, 234 304, 200 308 C 166 304, 142 280, 132 238 Z" fill="#ad6c4b" opacity="0.35" filter="url(#av-soft)" />
+        <ellipse cx="160" cy="260" rx="21" ry="13" fill="url(#av-cheek)" />
+        <ellipse cx="240" cy="260" rx="21" ry="13" fill="url(#av-cheek)" />
 
         {/* Eyes */}
         {[
-          { clip: "av-eyeL", cx: 171, lid: lidL, iris: irisL, d: "M152 222 C 160 210, 182 209, 190 221 C 182 230, 160 231, 152 222 Z" },
-          { clip: "av-eyeR", cx: 229, lid: lidR, iris: irisR, d: "M210 221 C 218 209, 240 210, 248 222 C 240 231, 218 230, 210 221 Z" },
+          { clip: "av-eyeL", cx: 172, lid: lidL, iris: irisL, d: "M149 224 C 158 210, 184 208, 195 222 C 185 232, 160 234, 149 224 Z" },
+          { clip: "av-eyeR", cx: 228, lid: lidR, iris: irisR, d: "M205 222 C 216 208, 242 210, 251 224 C 240 234, 215 232, 205 222 Z" },
         ].map((e) => (
           <g key={e.clip}>
-            <path d={e.d} fill="#c98f6e" opacity="0.5" transform="translate(0 -3)" filter="url(#av-soft)" />
-            <path d={e.d} fill="#f7f3ef" />
+            <path d={e.d} fill="#b97452" opacity="0.45" transform="translate(0 -4)" filter="url(#av-soft)" />
+            <path d={e.d} fill="#f8f4ef" />
             <g clipPath={`url(#${e.clip})`}>
               <g ref={e.iris}>
-                <circle cx={e.cx} cy="220.5" r="9.6" fill="url(#av-iris)" />
-                <circle cx={e.cx} cy="220.5" r="4.4" fill="#0d0805" />
-                <circle cx={e.cx + 3} cy="217" r="2.2" fill="#fff" opacity="0.9" />
-                <circle cx={e.cx - 3} cy="224" r="1" fill="#fff" opacity="0.4" />
+                <circle cx={e.cx} cy="221" r="10.5" fill="url(#av-iris)" />
+                <circle cx={e.cx} cy="221" r="4.8" fill="#0c0705" />
+                <circle cx={e.cx + 3.4} cy="217.2" r="2.4" fill="#fff" opacity="0.92" />
+                <circle cx={e.cx - 3} cy="224.5" r="1.1" fill="#fff" opacity="0.4" />
               </g>
-              <rect ref={e.lid} x={e.cx - 22} y="204" width="44" height="2" fill="#dca283" />
+              <rect ref={e.lid} x={e.cx - 26} y="205" width="52" height="2" fill="#d1946f" />
             </g>
-            <path d={e.d.split(" C ").slice(0, 2).join(" C ")} fill="none" stroke="#1d120b" strokeWidth="2.4" strokeLinecap="round" />
-            <path d={e.d.split(" C ").slice(0, 2).join(" C ")} fill="none" stroke="#b98063" strokeWidth="1.2" strokeLinecap="round" opacity="0.6" transform="translate(0 -6)" />
+            {/* Lash line and the lid crease */}
+            <path d={e.d.split(" C ").slice(0, 2).join(" C ")} fill="none" stroke="#1a0f09" strokeWidth="3" strokeLinecap="round" />
+            <path d={e.d.split(" C ").slice(0, 2).join(" C ")} fill="none" stroke="#a76546" strokeWidth="1.3" strokeLinecap="round" opacity="0.6" transform="translate(0 -7)" />
           </g>
         ))}
 
-        {/* Eyebrows */}
+        {/* Eyebrows: tapered */}
         <g ref={brows}>
-          <path d="M148 204 C 158 194, 176 192, 190 198" fill="none" stroke="#2b1a10" strokeWidth="4.2" strokeLinecap="round" />
-          <path d="M210 198 C 224 192, 242 194, 252 204" fill="none" stroke="#2b1a10" strokeWidth="4.2" strokeLinecap="round" />
+          <path d="M145 205 C 154 191, 178 187, 195 195 C 194 198, 181 196, 160 198 C 154 199, 150 202, 147 207 Z" fill="#24150d" />
+          <path d="M255 205 C 246 191, 222 187, 205 195 C 206 198, 219 196, 240 198 C 246 199, 250 202, 253 207 Z" fill="#24150d" />
         </g>
 
         {/* Nose */}
-        <path d="M197 226 C 194 246, 190 258, 192 266 C 196 270, 204 270, 208 266" fill="none" stroke="#b37455" strokeWidth="1.6" strokeLinecap="round" opacity="0.7" />
-        <path d="M188 264 C 192 270, 208 270, 212 264" fill="#a8694b" opacity="0.35" filter="url(#av-soft)" />
-        <ellipse cx="193" cy="266" rx="2.6" ry="1.5" fill="#7a4532" opacity="0.6" />
-        <ellipse cx="207" cy="266" rx="2.6" ry="1.5" fill="#7a4532" opacity="0.6" />
-        <path d="M204 232 C 206 244, 207 252, 206 258" fill="none" stroke="#fff" strokeWidth="2" opacity="0.18" strokeLinecap="round" />
+        <path d="M195 242 C 194 250, 192 256, 191 261" fill="none" stroke="#a9694a" strokeWidth="1.5" strokeLinecap="round" opacity="0.4" />
+        <path d="M189 263 C 194 270, 206 270, 211 263" fill="none" stroke="#9b5c40" strokeWidth="1.8" strokeLinecap="round" opacity="0.7" />
+        <path d="M187 262 C 192 272, 208 272, 213 262" fill="#9c5f40" opacity="0.3" filter="url(#av-soft)" />
+        <path d="M204 232 C 206 244, 207 252, 206 258" fill="none" stroke="#fff" strokeWidth="2.2" opacity="0.2" strokeLinecap="round" />
 
         {/* Mouth */}
-        <g transform="translate(200 288)">
-          <path d="M -18 0 C -9 1, 9 1, 18 0 C 9 1, -9 1, -18 0 Z" fill="#3b1416" clipPath="url(#av-mouth)" />
-          <rect x="-30" y="-1" width="60" height="30" fill="#3b1416" clipPath="url(#av-mouth)" />
-          <rect ref={teeth} x="-15" y="-1" width="30" height="5.5" rx="2" fill="#f4f1ec" clipPath="url(#av-mouth)" opacity="0" />
-          <path ref={lower} fill="url(#av-lip)" />
-          <path ref={upper} fill="#a8464c" />
+        <g transform="translate(200 289)">
+          <path d="M -18 0 C -9 1, 9 1, 18 0 C 9 1, -9 1, -18 0 Z" fill="#3a1315" clipPath="url(#av-mouth)" />
+          <rect x="-30" y="-1" width="60" height="30" fill="#3a1315" clipPath="url(#av-mouth)" />
+          <rect ref={teeth} x="-15" y="-1" width="30" height="5.5" rx="2" fill="#f5f2ed" clipPath="url(#av-mouth)" opacity="0" />
+          <path ref={lower} d={REST_MOUTH.lower} fill="url(#av-lip)" />
+          <path ref={upper} d={REST_MOUTH.upper} fill="#b4524f" />
         </g>
 
-        {/* Front hair: side part and fringe */}
-        <path d="M206 92 C 160 92, 126 128, 122 196 C 132 160, 150 132, 182 120 C 196 140, 236 150, 272 150 C 282 164, 284 182, 280 200 C 296 140, 266 92, 206 92 Z" fill="url(#av-hair)" />
-        <path d="M150 118 C 176 104, 228 102, 262 128" fill="none" stroke="url(#av-hair-shine)" strokeWidth="9" strokeLinecap="round" />
-        <path d="M122 196 C 116 236, 118 280, 132 300 C 128 270, 128 236, 134 200 Z" fill="url(#av-hair)" />
-        <path d="M280 196 C 288 236, 284 282, 270 302 C 274 270, 274 236, 268 200 Z" fill="url(#av-hair)" />
-
         {/* Key light */}
-        <path d="M200 112 C 248 112, 278 150, 278 206 C 278 262, 252 310, 200 322 C 148 310, 122 262, 122 206 C 122 150, 152 112, 200 112 Z" fill="url(#av-light)" pointerEvents="none" />
+        <path d="M200 116 C 246 116, 272 152, 272 206 C 272 258, 248 302, 200 318 C 152 302, 128 258, 128 206 C 128 152, 154 116, 200 116 Z" fill="url(#av-light)" pointerEvents="none" />
+
+        {/* Front hair: side part, a swept fringe and locks framing the face */}
+        <path d="M168 98 C 138 104, 120 146, 124 208 C 128 178, 136 156, 150 144 C 156 128, 162 112, 168 98 Z" fill="url(#av-hair)" />
+        <path d="M168 98 C 226 86, 284 120, 276 212 C 270 186, 260 166, 240 156 C 214 146, 184 148, 152 160 C 146 156, 150 140, 156 128 C 160 116, 164 106, 168 98 Z" fill="url(#av-hair)" />
+        <path d="M176 112 C 210 104, 248 118, 266 152" fill="none" stroke="url(#av-hair-shine)" strokeWidth="8" strokeLinecap="round" />
+        <path d="M160 146 C 186 136, 222 136, 250 150" fill="none" stroke="#3d281b" strokeWidth="1.4" strokeLinecap="round" opacity="0.8" />
+        <path d="M130 160 C 112 220, 116 300, 104 360 C 100 386, 114 406, 136 404 C 128 376, 134 328, 140 290 C 136 262, 130 236, 129 206 C 129 186, 130 172, 132 164 Z" fill="url(#av-hair)" />
+        <path d="M270 160 C 288 220, 284 300, 296 360 C 300 386, 286 406, 264 404 C 272 376, 266 328, 260 290 C 264 262, 270 236, 271 206 C 271 186, 270 172, 268 164 Z" fill="url(#av-hair)" />
+        <path d="M128 200 C 122 250, 122 310, 114 356" fill="none" stroke="url(#av-hair-shine)" strokeWidth="4" strokeLinecap="round" opacity="0.6" />
+        <path d="M272 200 C 278 250, 278 310, 286 356" fill="none" stroke="url(#av-hair-shine)" strokeWidth="4" strokeLinecap="round" opacity="0.6" />
       </g>
     </svg>
   );

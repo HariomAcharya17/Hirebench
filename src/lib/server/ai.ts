@@ -251,14 +251,14 @@ export async function* aiStream(opts: { tier: keyof typeof TIERS; messages: Chat
 }
 
 /** Speech to text with Groq's hosted Whisper. `prompt` biases spelling of technical terms. */
-export async function transcribe(audio: Blob, prompt: string): Promise<string> {
+export async function transcribe(audio: Blob, prompt: string, language: "en" | "hi" = "en"): Promise<string> {
   const key = process.env.GROQ_API_KEY;
   if (!key) throw new AIError("Voice answers aren't switched on for this site yet. Type your answer instead.", 503);
   const form = new FormData();
   form.append("file", audio, "answer.webm");
   form.append("model", process.env.GROQ_STT_MODEL || "whisper-large-v3-turbo");
   form.append("response_format", "json");
-  form.append("language", "en");
+  form.append("language", language);
   form.append("temperature", "0");
   form.append("prompt", prompt.slice(0, 800));
   const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {

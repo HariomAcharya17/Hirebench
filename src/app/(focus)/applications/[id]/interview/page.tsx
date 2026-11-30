@@ -38,5 +38,5 @@ export default async function InterviewPage({ params }: PageProps<"/applications
     );
   }
 
-  return <InterviewRoom applicationId={app.id} interviewId={iv.id} initial={await viewOf(iv)} job={{ title: job.title, company: job.company }} whisper={aiConfigured()} candidate={user.name} />;
+  return <InterviewRoom applicationId={app.id} interviewId={iv.id} initial={await viewOf(iv)} job={{ title: job.title, company: job.company }} whisper={aiConfigured()} candidate={user.name} language={iv.language} />;
 }

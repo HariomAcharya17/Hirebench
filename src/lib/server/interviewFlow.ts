@@ -2,11 +2,12 @@ import "server-only";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Interview, InterviewTurn, Job } from "@/db/schema";
+import type { InterviewLanguage } from "@/lib/languages";
 import { isUuid } from "@/lib/text";
 import type { IntegrityLog } from "@/lib/types";
 import { aiConfigured, AIError } from "./ai";
 import { converse, HARD_EXTRAS_PER_TOPIC, type ConversationAction } from "./conversation";
-import { buildReport, NEUTRAL, planInterview, scoreExchange } from "./interview";
+import { buildReport, NEUTRAL, NEUTRAL_HI, planInterview, scoreExchange } from "./interview";
 import { logEvent, moveTo, updateApplication } from "./pipeline";
 
 export interface TurnView {
@@ -53,7 +54,7 @@ export async function viewOf(iv: Interview, reply?: string): Promise<InterviewVi
   };
 }
 
-export async function startInterview(applicationId: string, user: { id: string; name: string; email: string }) {
+export async function startInterview(applicationId: string, user: { id: string; name: string; email: string }, language: InterviewLanguage = "en") {
   const owned = await ownedApplication(user.id, applicationId);
   if (!owned) throw new Error("Application not found.");
   const { app, job } = owned;
@@ -61,13 +62,13 @@ export async function startInterview(applicationId: string, user: { id: string; 
   if (existing) return existing;
   if (app.stage !== "interview") throw new Error("This application isn't at the interview step.");
 
-  const { mode, plan } = await planInterview(job, app.resumeProfile ?? null, app.resumeText);
+  const { mode, plan } = await planInterview(job, app.resumeProfile ?? null, app.resumeText, language);
   const now = Date.now();
   let iv: Interview;
   try {
     [iv] = (await db
       .insert(schema.interviews)
-      .values({ applicationId: app.id, mode, plan, startedAt: new Date(now), deadlineAt: new Date(now + job.interviewMinutes * 60_000) })
+      .values({ applicationId: app.id, mode, language, plan, startedAt: new Date(now), deadlineAt: new Date(now + job.interviewMinutes * 60_000) })
       .returning()) as [Interview];
   } catch (e) {
     // Started from two tabs at once: use the one that won.
@@ -76,9 +77,12 @@ export async function startInterview(applicationId: string, user: { id: string; 
     throw e;
   }
   const first = user.name.split(/\s+/)[0] || "there";
-  const greeting = `Hi ${first}, I'm Ava, and I'll be your interviewer today for the ${job.title} role at ${job.company}. Thanks for making the time. This is a relaxed conversation about your experience and the skills the role needs. If you're unsure about something, just say so and we'll work through it together. And feel free to ask me anything along the way. So, let's begin. ${plan[0]!.question}`;
+  const greeting =
+    language === "hi"
+      ? `नमस्ते ${first}, मैं Ava हूँ, और आज ${job.company} में ${job.title} role के लिए आपका interview लूँगी। समय निकालने के लिए धन्यवाद। यह आपके experience और इस role की skills के बारे में एक आराम की बातचीत है। अगर किसी चीज़ पर doubt हो तो बेझिझक बोलिए, हम साथ में समझ लेंगे। और आप बीच में मुझसे कुछ भी पूछ सकते हैं। तो चलिए शुरू करते हैं। ${plan[0]!.question}`
+      : `Hi ${first}, I'm Ava, and I'll be your interviewer today for the ${job.title} role at ${job.company}. Thanks for making the time. This is a relaxed conversation about your experience and the skills the role needs. If you're unsure about something, just say so and we'll work through it together. And feel free to ask me anything along the way. So, let's begin. ${plan[0]!.question}`;
   await db.insert(schema.interviewTurns).values({ interviewId: iv.id, seq: 0, planIndex: 0, kind: "question", question: greeting, askedAt: new Date() });
-  await logEvent(app.id, "interview_started", "You started the AI interview.");
+  await logEvent(app.id, "interview_started", language === "hi" ? "You started the AI interview in Hindi." : "You started the AI interview.");
   await logEvent(app.id, "interview_mode", mode === "ai" ? "Interview planned by AI from the resume and role." : "AI unavailable: interview uses the standard question bank and needs manual scoring.", "internal");
   return iv;
 }
@@ -108,7 +112,20 @@ async function scoreTopic(iv: Interview, job: Job, planIndex: number) {
 }
 
 const INJECTION_NOTE = "This reply tried to instruct the interviewer.";
-const TRANSITIONS = ["Okay, let's move on.", "Alright, let's keep going.", "Got it. Let's look at something else."];
+const LINES = {
+  en: {
+    transitions: ["Okay, let's move on.", "Alright, let's keep going.", "Got it. Let's look at something else."],
+    neutral: NEUTRAL,
+    covered: "Thanks, that's everything I wanted to cover.",
+    goodbye: "Thank you, that's all my questions. The hiring team will review our conversation, and you'll see the next step on your application page.",
+  },
+  hi: {
+    transitions: ["ठीक है, आगे बढ़ते हैं।", "अच्छा, चलिए आगे चलते हैं।", "समझ गई। अब कुछ और देखते हैं।"],
+    neutral: NEUTRAL_HI,
+    covered: "धन्यवाद, मुझे जो पूछना था वह सब हो गया।",
+    goodbye: "धन्यवाद, मेरे सारे सवाल हो गए। Hiring team हमारी बातचीत review करेगी, और अगला step आपको अपने application page पर दिखेगा।",
+  },
+} satisfies Record<InterviewLanguage, unknown>;
 const pickOne = (arr: string[]) => arr[Math.floor(Math.random() * arr.length)]!;
 
 /**
@@ -149,6 +166,7 @@ export async function respondTurn(
   const extrasUsed = turns.filter((t) => t.planIndex === current && t.kind !== "question").length;
   const minutesLeft = (iv.deadlineAt.getTime() - Date.now()) / 60_000;
   const nextQuestion = iv.plan[current + 1]?.question ?? null;
+  const lines = LINES[iv.language];
 
   let action: ConversationAction;
   let text = "";
@@ -171,6 +189,7 @@ export async function respondTurn(
           extrasUsed,
           minutesLeft,
           history: turns.filter((t) => t.answer !== null).map((t) => ({ ai: t.question, candidate: t.answer!, planIndex: t.planIndex })),
+          language: iv.language,
         },
         say,
         io.signal,
@@ -190,11 +209,11 @@ export async function respondTurn(
   if (action === "next" && isLast) action = "end";
   if ((action === "follow_up" || action === "clarify" || action === "aside") && extrasUsed >= HARD_EXTRAS_PER_TOPIC) {
     action = isLast ? "end" : "next";
-    say(`${text ? " " : ""}${isLast ? "Thanks, that's everything I wanted to cover." : `${pickOne(TRANSITIONS)} ${nextQuestion}`}`);
+    say(`${text ? " " : ""}${isLast ? lines.covered : `${pickOne(lines.transitions)} ${nextQuestion}`}`);
   } else if (!text.trim()) {
     // Model failed or bank mode: a neutral line plus the next planned question.
     if (action !== "end" && action !== "next") action = isLast ? "end" : "next";
-    say(action === "end" ? "Thank you, that's all my questions. The hiring team will review our conversation, and you'll see the next step on your application page." : `${pickOne(NEUTRAL)} ${nextQuestion}`);
+    say(action === "end" ? lines.goodbye : `${pickOne(lines.neutral)} ${nextQuestion}`);
   }
 
   if (injection) {
