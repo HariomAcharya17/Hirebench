@@ -3,32 +3,20 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getUser, isStaff } from "@/lib/server/auth";
 import { Logo } from "./Logo";
+import { DesktopNav, MobileNav } from "./SiteNav";
 import { ThemeToggle } from "./ThemeToggle";
 import { UserMenu } from "./UserMenu";
 import { ButtonLink } from "./ui";
 
-const NAV = [
-  { href: "/jobs", label: "Find jobs" },
-  { href: "/practice", label: "Mock interview" },
-  { href: "/tools/ats", label: "ATS checker" },
-  { href: "/tools/resume", label: "Resume builder" },
-  { href: "/#how", label: "How hiring works" },
-];
-
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-bg/85 backdrop-blur-md supports-[backdrop-filter]:bg-bg/75">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-8 px-4 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:px-6 md:gap-6">
+        <MobileNav />
         <Logo />
-        <nav className="hidden h-full items-stretch text-[14px] font-medium md:flex">
-          {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className="flex items-center border-b-2 border-transparent px-3 text-muted transition-colors hover:border-text hover:text-text">
-              {n.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="ml-auto flex items-center gap-2">
-          <Link href="/login?next=/recruit" className="mr-2 hidden items-center gap-1.5 text-[13.5px] font-medium text-muted transition-colors hover:text-text lg:inline-flex">
+        <DesktopNav />
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+          <Link href="/login?next=/recruit" className="mr-1 hidden items-center gap-1.5 rounded-full px-3 py-2 text-[14px] font-medium text-muted transition-colors hover:bg-surface-3 hover:text-text lg:inline-flex">
             <Building2 className="size-4" /> For employers
           </Link>
           <ThemeToggle />
@@ -46,17 +34,17 @@ async function Account() {
   if (!user)
     return (
       <>
-        <ButtonLink href="/login" variant="ghost" size="sm" className="px-3 text-text">
+        <ButtonLink href="/login" variant="ghost" size="sm" className="max-sm:hidden">
           Sign in
         </ButtonLink>
-        <ButtonLink href="/signup" variant="primary" size="sm" className="px-4">
-          Register
+        <ButtonLink href="/signup" variant="primary" size="sm">
+          Get started
         </ButtonLink>
       </>
     );
   return (
     <>
-      <ButtonLink href={isStaff(user) ? "/recruit" : "/dashboard"} variant="secondary" size="sm" className="hidden sm:inline-flex">
+      <ButtonLink href={isStaff(user) ? "/recruit" : "/dashboard"} variant="secondary" size="sm" className="max-sm:hidden">
         {isStaff(user) ? "Recruiter console" : "My applications"}
       </ButtonLink>
       <UserMenu name={user.name} email={user.email} staff={isStaff(user)} />

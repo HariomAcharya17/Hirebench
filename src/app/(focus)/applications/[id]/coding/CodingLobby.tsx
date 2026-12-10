@@ -20,7 +20,7 @@ export function CodingLobby({ applicationId, job, problems }: { applicationId: s
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-12 sm:py-16">
       <div className="text-[13px] text-muted">{job.company} · {job.title}</div>
-      <h1 className="mt-1 text-3xl font-semibold tracking-tight">Coding round</h1>
+      <h1 className="mt-1 text-3xl font-normal tracking-tight">Coding round</h1>
       <div className="mt-4 flex flex-wrap gap-2">
         {problems.map((p) => (
           <Badge key={p.title} tone={p.difficulty === "Easy" ? "good" : "warn"}>{p.title} · {p.difficulty}</Badge>

@@ -9,21 +9,21 @@ type Variant = "primary" | "secondary" | "ghost" | "danger" | "soft";
 type Size = "sm" | "md" | "lg";
 
 const VARIANT: Record<Variant, string> = {
-  primary: "bg-accent text-[#fffefc] hover:bg-accent-hover shadow-[0_1px_2px_rgb(0_0_0/0.12)] dark:text-[#131211]",
-  secondary: "bg-surface text-text border border-border hover:border-border-strong hover:bg-surface-2 shadow-card",
-  ghost: "text-muted hover:text-text hover:bg-surface-2",
-  danger: "bg-bad text-[#fffefc] hover:opacity-90 dark:text-[#131211]",
+  primary: "bg-accent text-white hover:bg-accent-hover hover:shadow-[0_1px_3px_rgb(60_64_67/0.3)] dark:text-[#202124]",
+  secondary: "bg-surface text-accent-text border border-border-strong hover:bg-accent-soft/60 hover:border-border-strong",
+  ghost: "text-accent-text hover:bg-accent-soft/70",
+  danger: "bg-bad text-white hover:opacity-90 dark:text-[#202124]",
   soft: "bg-accent-soft text-accent-text hover:brightness-[0.97] dark:hover:brightness-125",
 };
 const SIZE: Record<Size, string> = {
-  sm: "h-8 px-3 text-[13px] gap-1.5 rounded-md",
-  md: "h-10 px-4 text-sm gap-2 rounded-lg",
-  lg: "h-12 px-5 text-[15px] gap-2 rounded-lg",
+  sm: "h-8 px-4 text-[13px] gap-1.5 rounded-full",
+  md: "h-10 px-5 text-sm gap-2 rounded-full",
+  lg: "h-12 px-6 text-[15px] gap-2 rounded-full",
 };
 
 export function buttonClass(variant: Variant = "secondary", size: Size = "md", className?: string) {
   return cn(
-    "inline-flex items-center justify-center font-medium whitespace-nowrap transition-[background,border,color,box-shadow,opacity,transform] duration-150 active:translate-y-px select-none disabled:opacity-50 disabled:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+    "inline-flex items-center justify-center font-medium tracking-[0.01em] whitespace-nowrap transition-[background,border,color,box-shadow,opacity] duration-150 select-none disabled:opacity-50 disabled:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
     VARIANT[variant],
     SIZE[size],
     className,
@@ -62,7 +62,7 @@ export function ButtonLink({ variant, size, icon, children, className, ...rest }
 }
 
 export function Card({ className, ...rest }: ComponentProps<"div">) {
-  return <div className={cn("rounded-xl border border-border bg-surface shadow-card", className)} {...rest} />;
+  return <div className={cn("rounded-xl border border-border bg-surface", className)} {...rest} />;
 }
 
 export type Tone = "neutral" | "accent" | "good" | "warn" | "bad";
@@ -84,7 +84,7 @@ export function Badge({ tone = "neutral", className, dot, children }: { tone?: T
 }
 
 const field =
-  "w-full rounded-lg border border-border bg-surface px-3 text-sm text-text placeholder:text-faint shadow-card transition focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--ring)] disabled:opacity-60";
+  "w-full rounded-lg border border-border-strong bg-surface px-3.5 text-sm text-text placeholder:text-faint transition hover:border-text/60 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent disabled:opacity-60";
 
 export function Input({ className, ...rest }: ComponentProps<"input">) {
   return <input className={cn(field, "h-10", className)} {...rest} />;
@@ -145,7 +145,7 @@ export function PageHeader({ title, description, actions, eyebrow }: { title: Re
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {eyebrow && <div className="mb-2 text-[13px] text-muted">{eyebrow}</div>}
-        <h1 className="font-display text-[30px] leading-tight tracking-tight sm:text-[36px]">{title}</h1>
+        <h1 className="text-[28px] leading-tight font-normal tracking-tight sm:text-[34px]">{title}</h1>
         {description && <p className="mt-1.5 max-w-2xl text-[15px] text-muted">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
@@ -157,7 +157,7 @@ export function Stat({ label, value, hint, tone }: { label: string; value: React
   return (
     <Card className="p-4">
       <div className="text-[12.5px] text-muted">{label}</div>
-      <div className={cn("mt-1.5 text-[26px] font-semibold tracking-tight tabular-nums", tone && { good: "text-good", warn: "text-warn", bad: "text-bad", accent: "text-accent" }[tone])}>{value}</div>
+      <div className={cn("mt-1.5 text-[26px] font-medium tracking-tight tabular-nums", tone && { good: "text-good", warn: "text-warn", bad: "text-bad", accent: "text-accent" }[tone])}>{value}</div>
       {hint && <div className="mt-0.5 text-[12px] text-faint">{hint}</div>}
     </Card>
   );
@@ -194,7 +194,7 @@ export function ScoreRing({ value, max = 100, size = 64, label }: { value: numbe
 export function Avatar({ name, className }: { name: string; className?: string }) {
   const hue = [...name].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 40, 7) + 50;
   return (
-    <span className={cn("grid size-8 shrink-0 place-items-center rounded-full text-[12px] font-semibold text-white", className)} style={{ background: `oklch(0.5 0.045 ${hue})` }} aria-hidden>
+    <span className={cn("grid size-8 shrink-0 place-items-center rounded-full text-[12px] font-semibold text-white", className)} style={{ background: `oklch(0.55 0.12 ${hue * 6})` }} aria-hidden>
       {name
         .split(/\s+/)
         .filter(Boolean)
@@ -212,7 +212,7 @@ export function Kbd({ children }: { children: ReactNode }) {
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3">
-      <h2 className="text-[12px] font-semibold tracking-[0.08em] text-muted uppercase">{children}</h2>
+      <h2 className="text-[15px] font-medium text-text">{children}</h2>
       {action}
     </div>
   );

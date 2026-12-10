@@ -328,7 +328,7 @@ export function ResumeBuilder({
         <div className={cn("space-y-4 lg:sticky lg:top-20 lg:self-start", mobileView === "edit" && "hidden lg:block")}>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {RESUME_TEMPLATES.map((t) => (
-              <button key={t} type="button" onClick={() => setTemplate(t)} aria-pressed={template === t} title={TEMPLATE_INFO[t].blurb} className={cn("rounded-lg border px-3 py-2 text-left transition-colors", template === t ? "border-text bg-surface shadow-card" : "border-border hover:border-border-strong")}>
+              <button key={t} type="button" onClick={() => setTemplate(t)} aria-pressed={template === t} title={TEMPLATE_INFO[t].blurb} className={cn("rounded-lg border px-3 py-2 text-left transition-colors", template === t ? "border-accent bg-accent-soft ring-1 ring-accent" : "border-border hover:border-border-strong")}>
                 <span className="flex items-center justify-between text-[13px] font-medium">{TEMPLATE_INFO[t].name}{template === t && <Check className="size-3.5 text-highlight" />}</span>
                 <span className="mt-0.5 block text-[11.5px] leading-snug text-muted">{TEMPLATE_INFO[t].blurb}</span>
               </button>

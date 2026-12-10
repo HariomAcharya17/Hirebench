@@ -13,7 +13,7 @@ export default async function Page({ searchParams }: PageProps<"/signup">) {
   if (user) redirect(nextPath ?? (isStaff(user) ? "/recruit" : "/dashboard"));
   return (
     <div className="mx-auto flex max-w-md flex-col px-4 py-16 sm:py-24">
-      <h1 className="text-center text-3xl font-semibold tracking-tight">Create your account</h1>
+      <h1 className="text-center text-3xl font-normal tracking-tight">Create your account</h1>
       <p className="mt-2 text-center text-muted">Apply to roles, take your interview, and track every step in one place.</p>
       <Card className="mt-8 p-6 shadow-pop">
         <AuthForm mode="signup" next={nextPath} />

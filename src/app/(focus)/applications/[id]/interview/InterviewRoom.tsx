@@ -348,7 +348,7 @@ export function InterviewRoom({
               <span>{turn.kind === "clarify" ? "Discussing" : turn.kind === "follow_up" ? "Follow-up" : turn.kind === "aside" ? "Your question" : ""}</span>
             </div>
             <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full bg-[#dc9066] transition-[width] duration-700" style={{ width: `${progress * 100}%` }} />
+              <div className="h-full rounded-full bg-[#8ab4f8] transition-[width] duration-700" style={{ width: `${progress * 100}%` }} />
             </div>
           </div>
         )}
@@ -365,7 +365,7 @@ export function InterviewRoom({
         {/* Stage */}
         <div className="flex min-h-0 flex-col gap-3">
           <div className="relative min-h-[360px] flex-1 overflow-hidden rounded-2xl bg-[#1c1a18] ring-1 ring-white/8 sm:min-h-[440px] lg:min-h-0">
-            <div className={cn("absolute inset-0 transition-shadow duration-300", phase === "speaking" && "shadow-[inset_0_0_0_3px_#dc9066]")} />
+            <div className={cn("absolute inset-0 transition-shadow duration-300", phase === "speaking" && "shadow-[inset_0_0_0_3px_#8ab4f8]")} />
             <Avatar driver={driver} className="absolute inset-0 size-full" />
 
             {/* Name plate */}
@@ -404,7 +404,7 @@ export function InterviewRoom({
                   <p className="mt-2 text-[13.5px] text-white/65">
                     Talk naturally, as on a video call. Ava listens, replies out loud and waits while you think. Use headphones for the best experience.
                   </p>
-                  <button type="button" onClick={join} className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-[#a85a32] px-6 text-[14.5px] font-medium text-white transition hover:bg-[#b9683e]">
+                  <button type="button" onClick={join} className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-[#1a73e8] px-6 text-[14.5px] font-medium text-white transition hover:bg-[#b9683e]">
                     <PhoneCall className="size-4" /> Join interview
                   </button>
                   {!canHear && (
@@ -420,7 +420,7 @@ export function InterviewRoom({
           {/* Controls */}
           <div className="flex flex-wrap items-center justify-center gap-2 rounded-2xl bg-[#1c1a18] px-3 py-2.5 ring-1 ring-white/8">
             <span className="mr-auto hidden items-center gap-2 text-[12.5px] text-white/60 md:flex">
-              {phase === "thinking" ? <Loader2 className="size-3.5 animate-spin" /> : <span className={cn("size-2 rounded-full", phase === "listening" ? "animate-pulse bg-[#e3b268]" : phase === "speaking" ? "bg-[#dc9066]" : "bg-white/30")} />}
+              {phase === "thinking" ? <Loader2 className="size-3.5 animate-spin" /> : <span className={cn("size-2 rounded-full", phase === "listening" ? "animate-pulse bg-[#e3b268]" : phase === "speaking" ? "bg-[#8ab4f8]" : "bg-white/30")} />}
               {status}
             </span>
             {canHear ? (
@@ -442,7 +442,7 @@ export function InterviewRoom({
                   <Hand className="size-4" /> Interrupt
                 </button>
               ) : phase === "listening" && live ? (
-                <button type="button" onClick={() => listener.current?.finishTurn()} className="inline-flex h-11 items-center gap-2 rounded-full bg-[#a85a32] px-4 text-[13px] font-medium text-white hover:bg-[#b9683e]" title="Send now (Space)">
+                <button type="button" onClick={() => listener.current?.finishTurn()} className="inline-flex h-11 items-center gap-2 rounded-full bg-[#1a73e8] px-4 text-[13px] font-medium text-white hover:bg-[#b9683e]" title="Send now (Space)">
                   <Send className="size-4" /> Done speaking
                 </button>
               ) : (
@@ -474,7 +474,7 @@ export function InterviewRoom({
             {transcript.map((l, i) => (
               <div key={i} className={cn("flex flex-col", l.who === "you" && "items-end")}>
                 <span className="mb-1 text-[11px] text-white/45">{l.who === "ava" ? "Ava" : first}</span>
-                <p className={cn("max-w-[92%] rounded-2xl px-3.5 py-2 text-[13.5px] leading-relaxed whitespace-pre-line", l.who === "ava" ? "rounded-tl-sm bg-white/7" : "rounded-tr-sm bg-[#a85a32] text-white")}>{l.text}</p>
+                <p className={cn("max-w-[92%] rounded-2xl px-3.5 py-2 text-[13.5px] leading-relaxed whitespace-pre-line", l.who === "ava" ? "rounded-tl-sm bg-white/7" : "rounded-tr-sm bg-[#1a73e8] text-white")}>{l.text}</p>
               </div>
             ))}
             {phase === "thinking" && !streaming && (
@@ -487,12 +487,12 @@ export function InterviewRoom({
             {phase === "listening" && live && (
               <div className="flex flex-col items-end">
                 <span className="mb-1 text-[11px] text-white/45">{first} · speaking</span>
-                <p className="max-w-[92%] rounded-2xl rounded-tr-sm bg-[#a85a32]/45 px-3.5 py-2 text-[13.5px] leading-relaxed text-white/90 italic">{live}</p>
+                <p className="max-w-[92%] rounded-2xl rounded-tr-sm bg-[#1a73e8]/45 px-3.5 py-2 text-[13.5px] leading-relaxed text-white/90 italic">{live}</p>
               </div>
             )}
           </div>
           <div className="border-t border-white/8 p-3">
-            <div className="flex items-end gap-2 rounded-xl bg-white/6 p-1.5 ring-1 ring-white/10 focus-within:ring-[#dc9066]">
+            <div className="flex items-end gap-2 rounded-xl bg-white/6 p-1.5 ring-1 ring-white/10 focus-within:ring-[#8ab4f8]">
               <textarea
                 value={typed}
                 onChange={(e) => setTyped(e.target.value.slice(0, MAX))}
@@ -514,7 +514,7 @@ export function InterviewRoom({
                 className="block max-h-40 min-h-11 flex-1 resize-none bg-transparent px-2 py-1.5 text-[13.5px] placeholder:text-white/35 focus:outline-none"
                 aria-label="Type a reply"
               />
-              <button type="button" onClick={sendTyped} disabled={!typed.trim() || phase === "thinking"} className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#a85a32] text-white transition hover:bg-[#b9683e] disabled:opacity-40" aria-label="Send">
+              <button type="button" onClick={sendTyped} disabled={!typed.trim() || phase === "thinking"} className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#1a73e8] text-white transition hover:bg-[#b9683e] disabled:opacity-40" aria-label="Send">
                 <Send className="size-4" />
               </button>
             </div>
@@ -549,7 +549,7 @@ function Bars({ active }: { active: boolean }) {
   return (
     <span className="flex h-3.5 items-end gap-[2px]" aria-hidden>
       {[0, 1, 2].map((i) => (
-        <span key={i} className={cn("w-[3px] rounded-full bg-[#dc9066]", active ? "animate-[eq_.9s_ease-in-out_infinite]" : "h-1")} style={active ? { animationDelay: `${i * 150}ms`, height: "100%" } : undefined} />
+        <span key={i} className={cn("w-[3px] rounded-full bg-[#8ab4f8]", active ? "animate-[eq_.9s_ease-in-out_infinite]" : "h-1")} style={active ? { animationDelay: `${i * 150}ms`, height: "100%" } : undefined} />
       ))}
     </span>
   );

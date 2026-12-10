@@ -22,7 +22,7 @@ export function RecruitNav({ admin }: { admin: boolean }) {
             key={it.href}
             href={it.href}
             className={cn(
-              "flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13.5px] whitespace-nowrap transition [&_svg]:size-4",
+              "flex items-center gap-3 rounded-full px-4 py-2.5 text-[14px] whitespace-nowrap transition [&_svg]:size-4",
               active ? "bg-accent-soft font-medium text-accent-text" : "text-muted hover:bg-surface-2 hover:text-text",
             )}
           >
@@ -30,7 +30,7 @@ export function RecruitNav({ admin }: { admin: boolean }) {
           </Link>
         );
       })}
-      <Link href="/jobs" className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13.5px] whitespace-nowrap text-muted hover:bg-surface-2 hover:text-text lg:mt-4 [&_svg]:size-4">
+      <Link href="/jobs" className="flex items-center gap-3 rounded-full px-4 py-2.5 text-[14px] whitespace-nowrap text-muted hover:bg-surface-2 hover:text-text lg:mt-4 [&_svg]:size-4">
         <ExternalLink /> Public job board
       </Link>
     </nav>

@@ -1,4 +1,4 @@
-import { Search, SearchX, SlidersHorizontal } from "lucide-react";
+import { Check, Search, SearchX } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JobCard, LEVEL_LABEL, MODE_LABEL } from "@/components/JobCard";
@@ -22,58 +22,63 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
     return s ? `/jobs?${s}` : "/jobs";
   };
 
-  const group = (title: string, name: "mode" | "level", options: Record<string, string>) => (
-    <div className="border-t border-border px-4 py-4 first:border-t-0">
-      <div className="text-[13px] font-semibold">{title}</div>
-      <ul className="mt-2.5 space-y-1">
-        {[["", `Any ${title.toLowerCase()}`] as const, ...Object.entries(options)].map(([v, l]) => {
-          const active = (filters[name] ?? "") === v;
+  /** One row of filter chips, Material style: the chosen chip is filled and shows a check. */
+  const chips = (title: string, name: "mode" | "level", options: Record<string, string>) => (
+    <div className="flex items-center gap-2">
+      <span className="w-24 shrink-0 text-[13px] text-muted">{title}</span>
+      <div className="scroll-thin -my-1 flex gap-2 overflow-x-auto py-1">
+        {Object.entries(options).map(([v, l]) => {
+          const active = filters[name] === v;
           return (
-            <li key={v}>
-              <Link href={href({ [name]: v || undefined })} className={cn("flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13.5px] transition", active ? "bg-accent-soft font-medium text-accent-text" : "text-muted hover:bg-surface-2 hover:text-text")}>
-                <span className={cn("grid size-4 place-items-center rounded-full border", active ? "border-accent" : "border-border-strong")}>{active && <span className="size-2 rounded-full bg-accent" />}</span>
-                {l}
-              </Link>
-            </li>
+            <Link
+              key={v}
+              href={href({ [name]: active ? undefined : v })}
+              aria-pressed={active}
+              className={cn(
+                "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-[13.5px] font-medium transition",
+                active ? "border-transparent bg-accent-soft text-accent-text" : "border-border-strong text-muted hover:bg-surface-2 hover:text-text",
+              )}
+            >
+              {active && <Check className="size-4" />}
+              {l}
+            </Link>
           );
         })}
-      </ul>
+      </div>
     </div>
   );
 
   return (
     <>
       <div className="border-b border-border bg-surface">
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-          <form className="grid gap-2 sm:grid-cols-[1fr_auto]" role="search">
+        <div className="mx-auto max-w-5xl px-4 pt-6 pb-4 sm:px-6">
+          <form className="flex items-center gap-1 rounded-full border border-border bg-surface p-1.5 shadow-[0_1px_6px_rgb(32_33_36/0.1)] transition-shadow focus-within:shadow-[0_2px_10px_rgb(32_33_36/0.18)] dark:shadow-none" role="search">
             {filters.mode && <input type="hidden" name="mode" value={filters.mode} />}
             {filters.level && <input type="hidden" name="level" value={filters.level} />}
-            <label className="relative">
+            <label className="relative flex-1">
               <span className="sr-only">Search jobs</span>
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-faint" />
-              <input name="q" defaultValue={filters.q} placeholder="Search by job title, skill, company or city" className="h-12 w-full rounded-lg border border-border-strong bg-surface pr-3 pl-11 text-[15px] placeholder:text-faint focus:border-accent focus:ring-4 focus:ring-[var(--ring)] focus:outline-none" />
+              <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-faint" />
+              <input name="q" defaultValue={filters.q} placeholder="Search by job title, skill, company or city" className="h-11 w-full rounded-full bg-transparent pr-3 pl-12 text-[15px] placeholder:text-faint focus:outline-none" />
             </label>
-            <Button type="submit" variant="primary" size="lg" className="rounded-lg px-8">Search</Button>
+            <Button type="submit" variant="primary" className="h-11 px-6">Search</Button>
           </form>
+          <div className="mt-4 space-y-2">
+            {chips("Work mode", "mode", MODE_LABEL)}
+            {chips("Experience", "level", LEVEL_LABEL)}
+          </div>
         </div>
       </div>
 
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[260px_1fr]">
-        <aside className="h-fit rounded-xl border border-border bg-surface shadow-card lg:sticky lg:top-24">
-          <div className="flex items-center gap-2 border-b border-border px-4 py-3 text-[14px] font-semibold">
-            <SlidersHorizontal className="size-4" /> Filters
-            {filtered && <Link href="/jobs" className="ml-auto text-[12.5px] font-medium text-accent hover:underline">Clear all</Link>}
-          </div>
-          {group("Work mode", "mode", MODE_LABEL)}
-          {group("Experience", "level", LEVEL_LABEL)}
-        </aside>
-
+      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
         <section>
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h1 className="text-[20px] font-bold tracking-tight">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h1 className="text-[22px] font-normal tracking-tight">
               {filters.q ? <>Jobs for &ldquo;{filters.q}&rdquo;</> : "All jobs"}
             </h1>
-            <span className="text-[13px] text-muted">{jobs.length} {jobs.length === 1 ? "result" : "results"} · newest first</span>
+            <div className="flex items-center gap-3 text-[13px] text-muted">
+              <span>{jobs.length} {jobs.length === 1 ? "result" : "results"} · newest first</span>
+              {filtered && <Link href="/jobs" className="rounded-full px-3 py-1.5 font-medium text-accent-text hover:bg-accent-soft">Clear filters</Link>}
+            </div>
           </div>
           {jobs.length ? (
             <div className="mt-4 space-y-3">

@@ -32,7 +32,7 @@ export default async function ApplyPage({ params }: PageProps<"/jobs/[slug]/appl
         <CompanyMark name={job.company} />
         <div>
           <div className="text-[13px] text-muted">Applying to {job.company}</div>
-          <h1 className="text-2xl font-semibold tracking-tight">{job.title}</h1>
+          <h1 className="text-2xl font-normal tracking-tight">{job.title}</h1>
         </div>
       </div>
       <ApplyForm jobId={job.id} name={user.name} skills={job.skills} />
