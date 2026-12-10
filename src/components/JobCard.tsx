@@ -11,8 +11,8 @@ export function CompanyMark({ name, className = "size-12 text-base" }: { name: s
   const hue = [...name].reduce((a, ch) => (a * 33 + ch.charCodeAt(0)) % 40, 11) + 50;
   return (
     <span
-      className={cn("grid shrink-0 place-items-center rounded-lg border border-border font-bold", className)}
-      style={{ background: `oklch(0.93 0.018 ${hue})`, color: `oklch(0.38 0.05 ${hue})` }}
+      className={cn("grid shrink-0 place-items-center rounded-xl font-medium", className)}
+      style={{ background: `oklch(0.94 0.035 ${hue * 6})`, color: `oklch(0.42 0.11 ${hue * 6})` }}
       aria-hidden
     >
       {name
@@ -30,14 +30,14 @@ export function JobCard({ job, compact = false }: { job: Job; compact?: boolean 
   return (
     <Link
       href={`/jobs/${job.slug}`}
-      className="group relative flex gap-4 rounded-xl border border-border bg-surface p-5 shadow-card transition hover:border-accent/40 hover:shadow-pop"
+      className="group relative flex gap-4 rounded-2xl border border-border bg-surface p-4 transition-[border-color,box-shadow] duration-200 hover:border-transparent hover:shadow-pop sm:p-5"
     >
-      <CompanyMark name={job.company} />
+      <CompanyMark name={job.company} className="size-10 text-sm sm:size-12 sm:text-base" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
           <div className="min-w-0">
-            <h3 className="text-[16px] leading-snug font-semibold text-accent-text group-hover:underline">{job.title}</h3>
-            <div className="mt-0.5 text-[14px] font-medium">{job.company}</div>
+            <h3 className="text-[17px] leading-snug font-medium text-text group-hover:text-accent-text">{job.title}</h3>
+            <div className="mt-0.5 text-[14px] text-muted">{job.company}</div>
           </div>
           <span className="inline-flex items-center gap-1 text-[12px] text-faint">
             <Clock className="size-3.5" /> {timeAgo(job.createdAt)}
@@ -51,9 +51,9 @@ export function JobCard({ job, compact = false }: { job: Job; compact?: boolean 
         {!compact && <p className="mt-2.5 line-clamp-2 text-[13.5px] leading-relaxed text-muted">{job.summary}</p>}
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {job.skills.slice(0, compact ? 3 : 5).map((s) => (
-            <Badge key={s} className="rounded-md">{s}</Badge>
+            <Badge key={s} className="bg-surface px-2.5 py-1 text-[12px] text-muted">{s}</Badge>
           ))}
-          <Badge tone="good" className="ml-auto rounded-md"><Sparkles className="size-3" /> Easy apply</Badge>
+          <Badge tone="good" className="ml-auto px-2.5 py-1 text-[12px]"><Sparkles className="size-3" /> Easy apply</Badge>
         </div>
       </div>
     </Link>

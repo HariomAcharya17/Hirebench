@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Instrument_Serif, Inter } from "next/font/google";
+import { Geist_Mono, Google_Sans } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
 
-const sans = Inter({ variable: "--font-geist-sans", subsets: ["latin"] });
+// Next has no metric overrides for Google Sans, so the fallback stack is given directly.
+const sans = Google_Sans({ variable: "--font-geist-sans", subsets: ["latin"], adjustFontFallback: false, fallback: ["Roboto", "Arial", "system-ui", "sans-serif"] });
 const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
-const display = Instrument_Serif({ variable: "--font-display", subsets: ["latin"], weight: "400", style: ["normal", "italic"] });
 
 export const metadata: Metadata = {
   title: { default: "Hirebench Careers: find jobs and get hired faster", template: "%s · Hirebench Careers" },
@@ -14,8 +14,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f5f2" },
-    { media: "(prefers-color-scheme: dark)", color: "#131211" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#1f1f1f" },
   ],
 };
 
@@ -24,7 +24,7 @@ const themeScript = `try{var t=localStorage.getItem("hb-theme");if(t==="dark"||(
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable} ${display.variable} antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${sans.variable} ${mono.variable} antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

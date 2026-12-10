@@ -46,7 +46,7 @@ export default async function ApplicationPage({ params, searchParams }: PageProp
           <CompanyMark name={job.company} className="size-12 text-base" />
           <div>
             <div className="text-[13px] text-muted">{job.company}</div>
-            <h1 className="text-2xl font-semibold tracking-tight">{job.title}</h1>
+            <h1 className="text-2xl font-normal tracking-tight">{job.title}</h1>
           </div>
         </div>
         <Badge tone={info.tone} dot className="self-start !text-[13px] sm:self-center">{info.label}</Badge>

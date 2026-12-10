@@ -33,27 +33,27 @@ const COLS = [
 
 export function SiteFooter() {
   return (
-    <footer className="mt-24 bg-brand-ink text-[#d9d4ca]/75">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
-        <div className="space-y-3 [&_.text-muted]:text-[#d9d4ca]/50">
-          <Logo className="text-[#f5f3ee]" />
-          <p className="max-w-xs text-[13.5px] leading-relaxed">Find roles at top companies, apply with one resume and get a decision faster. AI does the legwork, people make the call.</p>
+    <footer className="mt-24 border-t border-border bg-surface-2 text-muted">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+        <div className="space-y-3">
+          <Logo className="text-text" />
+          <p className="max-w-xs text-[14px] leading-relaxed">Find roles at top companies, apply with one resume and get a decision faster. AI does the legwork, people make the call.</p>
         </div>
         {COLS.map((c) => (
           <div key={c.title}>
-            <div className="text-[12px] font-semibold tracking-[0.08em] text-[#f5f3ee] uppercase">{c.title}</div>
-            <ul className="mt-4 space-y-2.5 text-[13.5px]">
+            <div className="text-[14px] font-medium text-text">{c.title}</div>
+            <ul className="mt-3 space-y-2 text-[14px]">
               {c.links.map((l) => (
                 <li key={l.label}>
-                  <Link href={l.href} className="transition-colors hover:text-[#f5f3ee]">{l.label}</Link>
+                  <Link href={l.href} className="transition-colors hover:text-accent-text hover:underline">{l.label}</Link>
                 </li>
               ))}
             </ul>
           </div>
         ))}
       </div>
-      <div className="border-t border-white/10">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-[12.5px] text-[#d9d4ca]/45 sm:flex-row sm:justify-between sm:px-6">
+      <div className="border-t border-border">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-[13px] sm:flex-row sm:justify-between sm:px-6">
           <span>© {new Date().getFullYear()} Hirebench. All rights reserved.</span>
           <span>Equal opportunity: every hiring decision is made by people.</span>
         </div>

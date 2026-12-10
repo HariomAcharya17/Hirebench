@@ -59,7 +59,7 @@ export default async function CandidatePage({ params, searchParams }: PageProps<
         <div className="flex items-center gap-4">
           <Avatar name={name} className="size-14 text-lg" />
           <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight">{name}</h1>
+            <h1 className="text-2xl font-normal tracking-tight">{name}</h1>
             <div className="mt-0.5 text-[13.5px] text-muted">
               {job.title} · {job.company}
             </div>

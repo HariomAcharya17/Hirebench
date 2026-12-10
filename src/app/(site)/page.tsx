@@ -43,42 +43,51 @@ export default async function Home() {
   return (
     <>
       {/* Hero with search */}
-      <section className="relative overflow-hidden bg-brand-ink text-[#f5f3ee]">
-        <div className="bg-grid pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_85%)]" />
-        <div className="relative mx-auto max-w-7xl px-4 pt-16 pb-20 sm:px-6 lg:pt-24 lg:pb-24">
-          <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-2 border-l-2 border-highlight pl-3 text-[13px] font-medium tracking-wide text-[#f5f3ee]/75"> {jobs.length} open {jobs.length === 1 ? "role" : "roles"} at {companies.length} {companies.length === 1 ? "company" : "companies"}
-            </span>
-            <h1 className="mt-6 font-display text-[46px] leading-[1.02] tracking-tight text-balance sm:text-[72px]">Find the job that fits <em className="text-highlight">your</em> career.</h1>
-            <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-[#f5f3ee]/65">
-              Apply once with your resume, interview live with our AI interviewer, and hear back from a real hiring team, fast.
-            </p>
-          </div>
+      <section className="relative overflow-hidden border-b border-border">
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_0%,var(--accent-soft),transparent_70%)] opacity-80" />
+        <div className="relative mx-auto max-w-4xl px-4 pt-14 pb-14 text-center sm:px-6 lg:pt-24 lg:pb-20">
+          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-[13px] text-muted">
+            <span className="size-2 rounded-full bg-good" />
+            {jobs.length} open {jobs.length === 1 ? "role" : "roles"} at {companies.length} {companies.length === 1 ? "company" : "companies"}
+          </span>
+          <h1 className="mt-6 text-[38px] leading-[1.1] font-normal tracking-tight text-balance sm:text-[56px]">
+            Find a job that fits <span className="text-accent-text">your career</span>
+          </h1>
+          <p className="mx-auto mt-4 max-w-2xl text-[16px] leading-relaxed text-muted sm:text-[18px]">
+            Apply once with your resume, interview live with our AI interviewer, and hear back from a real hiring team, fast.
+          </p>
 
-          <form action="/jobs" role="search" className="mt-10 grid max-w-4xl gap-2 rounded-xl bg-[#fffefc] p-2 shadow-pop sm:grid-cols-[1fr_200px_auto]">
-            <label className="relative">
+          <form
+            action="/jobs"
+            role="search"
+            className="mx-auto mt-9 flex max-w-3xl flex-col gap-1 rounded-[28px] border border-border bg-surface p-1.5 shadow-[0_1px_6px_rgb(32_33_36/0.12)] transition-shadow focus-within:shadow-[0_2px_10px_rgb(32_33_36/0.2)] hover:shadow-[0_2px_10px_rgb(32_33_36/0.18)] sm:flex-row sm:items-center sm:rounded-full dark:shadow-none"
+          >
+            <label className="relative flex-1">
               <span className="sr-only">Job title, skill or company</span>
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-[#8f887d]" />
-              <input name="q" placeholder="Job title, skill or company" className="h-12 w-full rounded-lg bg-transparent pr-3 pl-11 text-[15px] text-[#1c1a17] placeholder:text-[#8f887d] focus:outline-none" />
+              <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-faint" />
+              <input name="q" placeholder="Job title, skill or company" className="h-12 w-full rounded-full bg-transparent pr-3 pl-12 text-[16px] placeholder:text-faint focus:outline-none" />
             </label>
-            <label className="relative border-[#e2ddd3] sm:border-l">
+            <span className="hidden h-7 w-px bg-border sm:block" />
+            <label className="relative sm:w-48">
               <span className="sr-only">Work mode</span>
-              <MapPin className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-[#8f887d]" />
-              <select name="mode" defaultValue="" className="h-12 w-full appearance-none rounded-lg bg-transparent pr-3 pl-11 text-[15px] text-[#1c1a17] focus:outline-none">
+              <MapPin className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-faint" />
+              <select name="mode" defaultValue="" className="h-12 w-full appearance-none rounded-full bg-transparent pr-3 pl-12 text-left text-[15px] focus:outline-none">
                 <option value="">Any location</option>
                 {Object.entries(MODE_LABEL).map(([v, l]) => (
                   <option key={v} value={v}>{l}</option>
                 ))}
               </select>
             </label>
-            <button type="submit" className="h-12 rounded-lg bg-[#26241f] px-7 text-[15px] font-semibold text-[#fffefc] transition-colors hover:bg-[#3a3731]">Search jobs</button>
+            <button type="submit" className="h-12 rounded-full bg-accent px-7 text-[15px] font-medium text-white transition hover:bg-accent-hover hover:shadow-[0_1px_3px_rgb(60_64_67/0.3)] dark:text-[#202124]">
+              Search jobs
+            </button>
           </form>
 
           {popular.length > 0 && (
-            <div className="mt-5 flex flex-wrap items-center gap-2 text-[13px]">
-              <span className="text-[#f5f3ee]/50">Popular:</span>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-[13px]">
+              <span className="text-faint">Popular:</span>
               {popular.map((s) => (
-                <Link key={s} href={`/jobs?q=${encodeURIComponent(s)}`} className="rounded-md px-2.5 py-1 text-[#f5f3ee]/80 ring-1 ring-[#f5f3ee]/15 transition-colors hover:bg-[#f5f3ee]/10 hover:text-[#f5f3ee]">
+                <Link key={s} href={`/jobs?q=${encodeURIComponent(s)}`} className="rounded-full border border-border-strong bg-surface px-3.5 py-1.5 font-medium text-muted transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent-text">
                   {s}
                 </Link>
               ))}
@@ -89,11 +98,11 @@ export default async function Home() {
 
       {/* Companies hiring */}
       {companies.length > 0 && (
-        <section className="border-b border-border bg-surface">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-4 px-4 py-6 sm:px-6">
-            <span className="text-[12px] font-semibold tracking-[0.08em] text-faint uppercase">Companies hiring now</span>
+        <section className="border-b border-border bg-surface-2">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-8 gap-y-4 px-4 py-5 sm:px-6">
+            <span className="text-[13px] text-muted">Companies hiring now</span>
             {companies.slice(0, 8).map((c) => (
-              <Link key={c} href={`/jobs?q=${encodeURIComponent(c)}`} className="flex items-center gap-2 text-[14px] font-semibold text-muted transition hover:text-text">
+              <Link key={c} href={`/jobs?q=${encodeURIComponent(c)}`} className="flex items-center gap-2 rounded-full py-1 pr-3 pl-1 text-[14px] font-medium text-text transition hover:bg-surface-3">
                 <CompanyMark name={c} className="size-8 text-[11px]" /> {c}
               </Link>
             ))}
@@ -103,12 +112,12 @@ export default async function Home() {
 
       {/* Categories */}
       <section className="reveal mx-auto max-w-7xl px-4 pt-20 sm:px-6">
-        <h2 className="font-display text-[34px] leading-tight tracking-tight">Explore jobs by category</h2>
+        <h2 className="text-[28px] leading-tight font-normal tracking-tight sm:text-[32px]">Explore jobs by category</h2>
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {categories.map((c) => (
-            <Link key={c.label} href={c.href} className="group rounded-xl border border-border bg-surface p-4 transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-pop">
-              <c.icon className="size-5 text-accent" strokeWidth={1.75} />
-              <div className="mt-4 font-semibold">{c.label}</div>
+            <Link key={c.label} href={c.href} className="group rounded-2xl border border-border bg-surface p-4 transition-[border-color,box-shadow] duration-200 hover:border-transparent hover:shadow-pop">
+              <span className="grid size-10 place-items-center rounded-full bg-accent-soft text-accent-text"><c.icon className="size-5" strokeWidth={1.75} /></span>
+              <div className="mt-4 font-medium">{c.label}</div>
               <div className="text-[12.5px] text-muted">{c.n} {c.n === 1 ? "job" : "jobs"}</div>
             </Link>
           ))}
@@ -120,7 +129,7 @@ export default async function Home() {
         <section className="reveal mx-auto max-w-7xl px-4 pt-20 sm:px-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 className="font-display text-[34px] leading-tight tracking-tight">Latest openings</h2>
+              <h2 className="text-[28px] leading-tight font-normal tracking-tight sm:text-[32px]">Latest openings</h2>
               <p className="mt-1 text-[14px] text-muted">Fresh roles from teams that respond quickly.</p>
             </div>
             <ButtonLink href="/jobs" variant="secondary" icon={<ArrowRight />} className="flex-row-reverse">View all jobs</ButtonLink>
@@ -136,16 +145,16 @@ export default async function Home() {
       {/* Career tools */}
       <section className="reveal mx-auto max-w-7xl px-4 pt-24 sm:px-6">
         <div className="max-w-2xl">
-          <div className="text-[12px] font-semibold tracking-[0.08em] text-highlight uppercase">Free career tools</div>
-          <h2 className="mt-3 font-display text-[40px] leading-[1.05] tracking-tight">Get interview-ready before you apply.</h2>
+          <div className="text-[14px] font-medium text-accent-text">Free career tools</div>
+          <h2 className="mt-2 text-[28px] leading-tight font-normal tracking-tight sm:text-[36px]">Get interview-ready before you apply.</h2>
         </div>
         <div className="mt-10 grid gap-4 md:grid-cols-3">
           {TOOLS.map((t) => (
-            <Link key={t.href} href={t.href} className="group flex flex-col rounded-xl border border-border bg-surface p-6 transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-pop">
-              <t.icon className="size-6 text-highlight" strokeWidth={1.75} />
-              <h3 className="mt-5 text-[17px] font-semibold">{t.title}</h3>
+            <Link key={t.href} href={t.href} className="group flex flex-col rounded-2xl border border-border bg-surface p-6 transition-[border-color,box-shadow] duration-200 hover:border-transparent hover:shadow-pop">
+              <span className="grid size-12 place-items-center rounded-full bg-accent-soft text-accent-text"><t.icon className="size-6" strokeWidth={1.75} /></span>
+              <h3 className="mt-5 text-[18px] font-medium">{t.title}</h3>
               <p className="mt-2 flex-1 text-[14px] leading-relaxed text-muted">{t.text}</p>
-              <span className="mt-5 inline-flex items-center gap-1.5 text-[13.5px] font-medium">Open <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" /></span>
+              <span className="mt-5 inline-flex items-center gap-1.5 text-[14px] font-medium text-accent-text">Open <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" /></span>
             </Link>
           ))}
         </div>
@@ -154,17 +163,17 @@ export default async function Home() {
       {/* How it works */}
       <section id="how" className="reveal mx-auto max-w-7xl scroll-mt-20 px-4 pt-24 sm:px-6">
         <div className="max-w-2xl">
-          <div className="text-[12px] font-semibold tracking-[0.08em] text-highlight uppercase">How hiring works</div>
-          <h2 className="mt-3 font-display text-[40px] leading-[1.05] tracking-tight">From application to offer, in four clear steps.</h2>
+          <div className="text-[14px] font-medium text-accent-text">How hiring works</div>
+          <h2 className="mt-2 text-[28px] leading-tight font-normal tracking-tight sm:text-[36px]">From application to offer, in four clear steps.</h2>
         </div>
-        <ol className="mt-10 grid border-t border-border sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((s, i) => (
-            <li key={s.title} className="border-b border-border py-6 sm:pr-6 lg:border-b-0 lg:[&:not(:first-child)]:border-l lg:[&:not(:first-child)]:pl-6">
+            <li key={s.title} className="rounded-2xl bg-surface-2 p-6">
               <div className="flex items-center justify-between">
-                <span className="font-display text-[44px] leading-none text-highlight">0{i + 1}</span>
+                <span className="grid size-9 place-items-center rounded-full bg-accent text-[15px] font-medium text-white dark:text-[#202124]">{i + 1}</span>
                 <s.icon className="size-5 text-muted" strokeWidth={1.75} />
               </div>
-              <h3 className="mt-4 font-semibold">{s.title}</h3>
+              <h3 className="mt-5 text-[16px] font-medium">{s.title}</h3>
               <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{s.text}</p>
             </li>
           ))}
@@ -173,18 +182,18 @@ export default async function Home() {
 
       {/* Trust */}
       <section id="fair" className="reveal mx-auto max-w-7xl scroll-mt-20 px-4 pt-24 sm:px-6">
-        <div className="grid gap-10 rounded-xl border border-border bg-surface p-6 sm:p-10 lg:grid-cols-[1fr_2fr]">
+        <div className="grid gap-10 rounded-3xl border border-border bg-surface p-6 sm:p-10 lg:grid-cols-[1fr_2fr]">
           <div>
-            <div className="text-[12px] font-semibold tracking-[0.08em] text-highlight uppercase">Why candidates trust us</div>
-            <h2 className="mt-3 font-display text-[34px] leading-tight tracking-tight">Fair by design.</h2>
+            <div className="text-[14px] font-medium text-accent-text">Why candidates trust us</div>
+            <h2 className="mt-2 text-[28px] leading-tight font-normal tracking-tight sm:text-[32px]">Fair by design.</h2>
             <p className="mt-2 text-[14px] leading-relaxed text-muted">AI speeds up the process. It never makes the final decision, and it can&apos;t be gamed by hidden text or retries.</p>
           </div>
           <div className="grid gap-5 sm:grid-cols-2">
             {TRUST.map((t) => (
               <div key={t.title} className="flex gap-3">
-                <t.icon className="mt-0.5 size-5 shrink-0 text-accent" strokeWidth={1.75} />
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-text"><t.icon className="size-[18px]" strokeWidth={1.75} /></span>
                 <div>
-                  <div className="font-semibold">{t.title}</div>
+                  <div className="font-medium">{t.title}</div>
                   <p className="mt-0.5 text-[13.5px] leading-relaxed text-muted">{t.text}</p>
                 </div>
               </div>
@@ -195,14 +204,14 @@ export default async function Home() {
 
       {/* Employer CTA */}
       <section className="reveal mx-auto max-w-7xl px-4 pt-20 sm:px-6">
-        <div className="flex flex-col items-start justify-between gap-6 rounded-xl bg-brand-ink px-6 py-12 text-[#f5f3ee] sm:flex-row sm:items-center sm:px-12 dark:bg-surface-2">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-accent-soft px-6 py-10 sm:flex-row sm:items-center sm:px-12 sm:py-12">
           <div>
-            <h2 className="font-display text-[32px] leading-tight tracking-tight">Hiring? Reach candidates who are ready to interview.</h2>
-            <p className="mt-2 text-[#f5f3ee]/65">Post a role and review screened, interviewed and tested candidates on one page.</p>
+            <h2 className="text-[26px] leading-tight font-normal tracking-tight sm:text-[30px]">Hiring? Reach candidates who are ready to interview.</h2>
+            <p className="mt-2 text-muted">Post a role and review screened, interviewed and tested candidates on one page.</p>
           </div>
-          <div className="flex shrink-0 gap-3">
-            <ButtonLink href="/login?next=/recruit/jobs/new" size="lg" variant="ghost" className="bg-highlight! text-[#fffefc]! hover:brightness-110">Post a job</ButtonLink>
-            <ButtonLink href="/signup" size="lg" variant="ghost" className="text-[#f5f3ee]! ring-1 ring-[#f5f3ee]/30 hover:bg-[#f5f3ee]/10!">Create account</ButtonLink>
+          <div className="flex shrink-0 flex-wrap gap-3">
+            <ButtonLink href="/login?next=/recruit/jobs/new" size="lg" variant="primary">Post a job</ButtonLink>
+            <ButtonLink href="/signup" size="lg" variant="secondary">Create account</ButtonLink>
           </div>
         </div>
       </section>

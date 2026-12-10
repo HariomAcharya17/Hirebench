@@ -280,7 +280,7 @@ export function Avatar({ driver, className }: { driver: FaceDriver; className?: 
         <circle cx="342" cy="250" r="34" fill="#f2c27f" opacity="0.3" />
         <ellipse cx="56" cy="340" rx="40" ry="60" fill="#46624a" opacity="0.55" />
       </g>
-      <circle ref={glow} cx="200" cy="230" r="150" fill="#dc9066" opacity="0.15" filter="url(#av-blur)" />
+      <circle ref={glow} cx="200" cy="230" r="150" fill="#8ab4f8" opacity="0.15" filter="url(#av-blur)" />
 
       {/* Long hair behind the neck and shoulders; moves with the head */}
       <g ref={headBack}>

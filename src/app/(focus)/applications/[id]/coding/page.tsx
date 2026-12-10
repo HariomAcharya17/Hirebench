@@ -32,7 +32,7 @@ export default async function CodingPage({ params }: PageProps<"/applications/[i
     return (
       <div className="mx-auto w-full max-w-lg px-4 py-20 text-center">
         <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-good-soft text-good"><CheckCircle2 className="size-7" /></span>
-        <h1 className="mt-6 text-2xl font-semibold tracking-tight">{round.status === "completed" ? "Coding round submitted" : "Time's up. Your submissions are saved."}</h1>
+        <h1 className="mt-6 text-2xl font-normal tracking-tight">{round.status === "completed" ? "Coding round submitted" : "Time's up. Your submissions are saved."}</h1>
         <p className="mt-2 text-muted">Thanks for your time. The hiring team will review your solutions and get back to you.</p>
         <ButtonLink href={`/applications/${app.id}`} variant="primary" className="mt-8">Back to my application</ButtonLink>
       </div>

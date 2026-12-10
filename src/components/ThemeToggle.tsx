@@ -1,7 +1,6 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
-import { buttonClass } from "./ui";
 
 export function ThemeToggle() {
   const toggle = () => {
@@ -14,7 +13,7 @@ export function ThemeToggle() {
     }
   };
   return (
-    <button type="button" onClick={toggle} className={buttonClass("ghost", "sm", "w-8 px-0")} aria-label="Switch light or dark theme" title="Switch theme">
+    <button type="button" onClick={toggle} className="grid size-10 place-items-center rounded-full text-muted transition hover:bg-surface-3 hover:text-text [&_svg]:size-[18px]" aria-label="Switch light or dark theme" title="Switch theme">
       <Sun className="hidden dark:block" />
       <Moon className="dark:hidden" />
     </button>

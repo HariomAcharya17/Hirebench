@@ -67,7 +67,7 @@ export function Lobby({ applicationId, job }: { applicationId: string; job: { ti
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-12 sm:py-16">
       <div className="text-[13px] text-muted">{job.company} · {job.title}</div>
-      <h1 className="mt-1 text-3xl font-semibold tracking-tight">Your AI interview</h1>
+      <h1 className="mt-1 text-3xl font-normal tracking-tight">Your AI interview</h1>
       <p className="mt-2 text-muted">You&apos;ll talk with Ava, an AI interviewer who has read your resume. She&apos;ll ask about your projects, internships, skills and certifications, and about this role.</p>
 
       <Card className="mt-8 divide-y divide-border">

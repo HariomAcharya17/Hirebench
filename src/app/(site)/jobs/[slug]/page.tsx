@@ -45,7 +45,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[slug]">) {
             <CompanyMark name={job.company} className="size-14 text-lg" />
             <div>
               <div className="text-muted">{job.company}</div>
-              <h1 className="mt-0.5 text-3xl font-semibold tracking-tight">{job.title}</h1>
+              <h1 className="mt-0.5 text-3xl font-normal tracking-tight">{job.title}</h1>
             </div>
           </div>
           <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[13.5px] text-muted">

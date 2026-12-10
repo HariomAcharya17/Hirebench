@@ -29,7 +29,7 @@ export function PracticeSetup({ signedIn, hasResume, ai }: { signedIn: boolean; 
     });
 
   const chip = (on: boolean) =>
-    cn("rounded-lg border px-3 py-2 text-left text-[13.5px] transition-colors", on ? "border-text bg-surface text-text shadow-card" : "border-border bg-surface/60 text-muted hover:border-border-strong hover:text-text");
+    cn("rounded-lg border px-3 py-2 text-left text-[13.5px] transition-colors", on ? "border-accent bg-accent-soft text-accent-text ring-1 ring-accent" : "border-border bg-surface/60 text-muted hover:border-border-strong hover:text-text");
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
